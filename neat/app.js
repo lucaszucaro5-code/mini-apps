@@ -322,7 +322,7 @@
     let url = '';
     let token = '';
     try {
-      url = localStorage.getItem('forma_sync_url_v1') || 'https://script.google.com/macros/s/AKfycbwrIMA7d8rYlb-4mR13eyxzkXSK2C9IJP2epB5H1GlKvkBiRzp9P6E0NjyuRP6By94DYg/exec';
+      url = (localStorage.getItem('forma_sync_url_v1') || '').trim();
       token = (localStorage.getItem('forma_sync_token_v1') || '').trim();
     } catch (_) {}
     if (!url || !token) return;
@@ -346,8 +346,11 @@
         const d = await res.json().catch(() => null);
         if (d && d.ok && d.state) applyCloudSyncState(d.state);
       } else {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=cloud_pull&token=${encodeURIComponent(token)}`);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'cloud_pull', token })
+        });
         const d = await res.json().catch(() => null);
         if (d && d.ok && d.state) applyCloudSyncState(d.state);
       }

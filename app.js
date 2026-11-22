@@ -24,7 +24,7 @@
     mealsCalcState: 'forma_meals_calc_v1'
   };
 
-  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwrIMA7d8rYlb-4mR13eyxzkXSK2C9IJP2epB5H1GlKvkBiRzp9P6E0NjyuRP6By94DYg/exec';
+  const DEFAULT_SYNC_URL = '';
 
   // Constantes Protocolo Sistema Maestro v7.1
   const PROTOCOL = {
@@ -44,44 +44,8 @@
   const fmtDec1 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmtDec2 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  // Datos históricos reales desde Pesajes, Medidas y Proyección (Sistema Maestro v7.1)
-  const SEED_PESAJES = [
-    { date: '2026-09-21', weightKg: 76.5, waistCm: 93.0, bodyFatPct: 23.2, note: 'Línea Base Absoluta (Grasa: 17,75 kg / Magra: 58,75 kg).' },
-    { date: '2026-09-27', weightKg: 75.2, waistCm: null, bodyFatPct: 22.1, note: 'Fin Sem 1 · Descarga inicial.' },
-    { date: '2026-10-05', weightKg: 74.7, waistCm: null, bodyFatPct: 21.6, note: 'Inicio Sem 3.' },
-    { date: '2026-10-10', weightKg: 73.7, waistCm: 90.0, bodyFatPct: null, note: 'Fluctuación puntual baja · Cintura 90,0 cm.' },
-    { date: '2026-10-12', weightKg: 74.3, waistCm: null, bodyFatPct: 21.0, note: 'Inicio Sem 4 — retención muscular total.' },
-    { date: '2026-10-16', weightKg: 74.2, waistCm: null, bodyFatPct: null, note: 'Consolidación quincenal.' },
-    { date: '2026-10-17', weightKg: 73.9, waistCm: 89.0, bodyFatPct: 21.1, note: 'Auditoría Semanal Oficial Sem 3.' },
-    { date: '2026-10-18', weightKg: 73.6, waistCm: null, bodyFatPct: null, note: 'Fin Sem 3 · Mínimo puntual.' },
-    { date: '2026-10-19', weightKg: 73.85, waistCm: null, bodyFatPct: null, note: 'Inicio Sem 5 · Estabilidad post-finde.' },
-    { date: '2026-10-20', weightKg: 74.0, waistCm: null, bodyFatPct: null, note: 'Control actual consolidado · Día Pierna A.' },
-    { date: '2026-10-21', weightKg: 74.0, waistCm: null, bodyFatPct: null, note: 'Estabilidad total post-Pierna A y puré de papas.' },
-    { date: '2026-10-22', weightKg: 74.1, waistCm: null, bodyFatPct: null, note: 'Media móvil 7 días: 73,95 kg · Día Torso B.' },
-    { date: '2026-10-26', weightKg: 73.85, waistCm: null, bodyFatPct: null, note: 'Inicio Sem 6.' },
-    { date: '2026-10-27', weightKg: 73.5, waistCm: null, bodyFatPct: null, note: 'Quiebre de 74 kg consolidado · Día Pierna A.' },
-    { date: '2026-10-28', weightKg: 73.55, waistCm: null, bodyFatPct: null, note: 'Estabilidad metabólica · Descanso activo.' },
-    { date: '2026-10-30', weightKg: 73.2, waistCm: null, bodyFatPct: null, note: 'Nuevo mínimo absoluto de recomposición · Día Pierna B.' },
-    { date: '2026-10-31', weightKg: 73.4, waistCm: 86.5, bodyFatPct: 19.1, note: 'Auditoría Sem 6 · Sub-20% GC y cintura 86,5 cm.' },
-    { date: '2026-11-01', weightKg: 73.15, waistCm: null, bodyFatPct: null, note: 'Cierre Sem 6 · Semáforo Verde.' },
-    { date: '2026-11-03', weightKg: 73.25, waistCm: null, bodyFatPct: null, note: 'Control diario Sem 7 · Día Pierna A.' },
-    { date: '2026-11-04', weightKg: 73.15, waistCm: null, bodyFatPct: null, note: 'Pesaje miércoles Sem 7 · Descanso activo.' },
-    { date: '2026-11-05', weightKg: 72.8, waistCm: null, bodyFatPct: null, note: 'Sub-73 kg consolidado · Día Torso B.' },
-    { date: '2026-11-06', weightKg: 73.15, waistCm: null, bodyFatPct: null, note: 'Fluctuación normal post-Torso B · Día Pierna B.' },
-    { date: '2026-11-07', weightKg: 73.0, waistCm: null, bodyFatPct: null, note: 'Descenso post-Pierna B.' },
-    { date: '2026-11-08', weightKg: 73.05, waistCm: 85.0, bodyFatPct: 18.0, note: 'Auditoría Oficial Sem 7 · Cintura 85,0 cm (rango Hito 1).' },
-    { date: '2026-11-09', weightKg: 72.9, waistCm: null, bodyFatPct: null, note: 'Inicio Sem 8 · Día Torso A.' },
-    { date: '2026-11-11', weightKg: 72.65, waistCm: null, bodyFatPct: null, note: 'Nuevo mínimo histórico Sem 8.' },
-    { date: '2026-11-12', weightKg: 72.75, waistCm: null, bodyFatPct: null, note: 'Día de descanso activo.' },
-    { date: '2026-11-13', weightKg: 72.7, waistCm: null, bodyFatPct: null, note: 'Consolida zona sub-73 kg previo a Torso B.' },
-    { date: '2026-11-14', weightKg: 72.35, waistCm: null, bodyFatPct: null, note: 'Quiebre firme de 72,6 kg · Día Pierna B.' },
-    { date: '2026-11-15', weightKg: 72.55, waistCm: 85.5, bodyFatPct: null, note: 'Cierre Sem 8 / Auditoría Oficial (prom Sem 8: 72,65 kg).' },
-    { date: '2026-11-16', weightKg: 72.45, waistCm: null, bodyFatPct: null, note: 'Inicio Sem 9 · Día Torso A.' },
-    { date: '2026-11-17', weightKg: 72.7, waistCm: null, bodyFatPct: null, note: 'Fluctuación post-Torso A · Día Pierna A.' },
-    { date: '2026-11-18', weightKg: 72.5, waistCm: null, bodyFatPct: null, note: 'Descarga post-Pierna A · Plan nutricional congelado 2.316 kcal.' },
-    { date: '2026-11-19', weightKg: 72.3, waistCm: null, bodyFatPct: null, note: 'Nuevo mínimo absoluto (-4,20 kg) · Inicio Bisglicinato Magnesio.' },
-    { date: '2026-11-20', weightKg: 72.3, waistCm: null, bodyFatPct: null, note: 'Empata mínimo histórico (-4,20 kg) · Día Torso B.' }
-  ];
+  // Datos reales se cargan vía sync privado con clave o importación local (no expuestos en el repo público)
+  const SEED_PESAJES = [];
 
   // ==================== DATOS NUTRICIÓN v7.1 ====================
   const QUOTA_PRESETS = [
@@ -1002,6 +966,10 @@
       dot.className = 'sync-dot is-offline';
       label.textContent = pendTotal > 0 ? `Offline (${pendTotal})` : 'Sin conexión';
       summary.textContent = `Modo offline activo. Tus ${Object.keys(logs).length} días están a salvo en este dispositivo${pendTotal ? ' (hay cambios esperando señal)' : ''}.`;
+    } else if (!getSyncUrl()) {
+      dot.className = 'sync-dot is-pending';
+      label.textContent = 'Configurar sync';
+      summary.textContent = 'Guardado local activo. Tocá la píldora superior derecha para pegar tu URL de Apps Script y tu Clave Privada.';
     } else if (!token) {
       dot.className = 'sync-dot is-pending';
       label.textContent = 'Configurar clave';
@@ -1031,7 +999,9 @@
 
     if (sheetDetail) {
       const lastIso = localStorage.getItem(KEYS.lastSync);
-      if (!token) {
+      if (!getSyncUrl()) {
+        sheetDetail.textContent = 'Falta pegar la URL de Apps Script y la Clave Privada.';
+      } else if (!token) {
         sheetDetail.textContent = 'Falta ingresar la Clave Privada en este dispositivo.';
       } else if (lastErr === 'AUTH_INVALID') {
         sheetDetail.textContent = 'Error: Clave Privada incorrecta (revisá mayúsculas o espacios).';
@@ -1060,7 +1030,14 @@
 
     const url = getSyncUrl();
     if (!url) {
-      if (manual) showToast('Configurá la URL del Apps Script en Respaldos.');
+      updateSyncStatusUI();
+      if (manual) {
+        document.getElementById('sync-endpoint-input').value = '';
+        document.getElementById('sync-token-input').value = getSyncToken();
+        document.getElementById('sync-sheet').classList.add('is-open');
+        document.getElementById('sync-endpoint-input').focus();
+        showToast('Configurá la URL de Apps Script y tu Clave Privada.');
+      }
       return;
     }
 
@@ -1098,8 +1075,11 @@
         });
         resData = await res.json().catch(() => null);
       } else {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=cloud_pull&token=${encodeURIComponent(token)}`);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'cloud_pull', token })
+        });
         resData = await res.json().catch(() => null);
       }
 

@@ -36,43 +36,12 @@ function verifySyncToken_(token) {
   return { ok: true };
 }
 
-function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || 'full';
-  const token = e && e.parameter ? e.parameter.token : '';
-  try {
-    if (action === 'pesajes') {
-      const auth = verifySyncToken_(token);
-      if (!auth.ok) return jsonOut_(auth);
-      return jsonOut_(readPesajesFromSistemaMaestro_());
-    }
-    if (action === 'cloud_pull') {
-      const auth = verifySyncToken_(token);
-      if (!auth.ok) return jsonOut_(auth);
-      return jsonOut_(handleCloudPull_());
-    }
-
-    const data = readLatestSistemaMaestro_();
-    if (action === 'check') {
-      return jsonOut_({
-        ok: true,
-        version: data.version,
-        fileName: data.fileName,
-        fileId: data.fileId,
-        hash: data.hash,
-        lastUpdated: data.lastUpdated
-      });
-    }
-    if (action === 'bootstrap') {
-      const auth = verifySyncToken_(token);
-      if (!auth.ok) return jsonOut_(auth);
-      const pesajesData = readPesajesFromSistemaMaestro_();
-      data.pesajes = pesajesData.rows;
-      return jsonOut_(data);
-    }
-    return jsonOut_(data);
-  } catch (err) {
-    return jsonOut_({ ok: false, error: String(err) });
-  }
+function doGet() {
+  // Seguridad: prohibido consultar datos o pasar tokens por URL (?token=...). Todo opera por POST con token en body JSON.
+  return jsonOut_({
+    ok: false,
+    error: 'Usar POST con token en body JSON.'
+  });
 }
 
 function doPost(e) {
@@ -82,10 +51,10 @@ function doPost(e) {
     try {
       body = JSON.parse(raw);
     } catch (_) {
-      body = (e && e.parameter) ? e.parameter : {};
+      body = {};
     }
 
-    const auth = verifySyncToken_(body.token || (e && e.parameter && e.parameter.token));
+    const auth = verifySyncToken_(body.token);
     if (!auth.ok) {
       return jsonOut_(auth);
     }
@@ -93,6 +62,32 @@ function doPost(e) {
     const action = body.action || 'upsert_daily_log';
     if (action === 'cloud_sync') {
       return jsonOut_(handleCloudSync_(body));
+    }
+    if (action === 'cloud_pull') {
+      return jsonOut_(handleCloudPull_());
+    }
+    if (action === 'pesajes') {
+      return jsonOut_(readPesajesFromSistemaMaestro_());
+    }
+    if (action === 'check') {
+      const data = readLatestSistemaMaestro_();
+      return jsonOut_({
+        ok: true,
+        version: data.version,
+        fileName: data.fileName,
+        fileId: data.fileId,
+        hash: data.hash,
+        lastUpdated: data.lastUpdated
+      });
+    }
+    if (action === 'full') {
+      return jsonOut_(readLatestSistemaMaestro_());
+    }
+    if (action === 'bootstrap') {
+      const data = readLatestSistemaMaestro_();
+      const pesajesData = readPesajesFromSistemaMaestro_();
+      data.pesajes = pesajesData.rows;
+      return jsonOut_(data);
     }
     if (action === 'upsert_daily_log') {
       const result = upsertPesajeRow_(body);

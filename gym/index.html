@@ -94,7 +94,7 @@
       padding:
         max(10px, env(safe-area-inset-top))
         max(10px, env(safe-area-inset-right))
-        calc(108px + env(safe-area-inset-bottom))
+        calc(180px + env(safe-area-inset-bottom))
         max(10px, env(safe-area-inset-left));
       -webkit-user-select: none;
       user-select: none;
@@ -957,6 +957,8 @@
 
     .notes-wrap {
       margin-top: 9px;
+      width: 100%;
+      min-width: 0;
     }
     .quick-notes {
       display: flex;
@@ -980,15 +982,20 @@
       border-color: var(--primary);
     }
     .notes-input {
+      box-sizing: border-box;
+      display: block;
       width: 100%;
+      max-width: 100%;
       padding: 8px 10px;
       border-radius: var(--r-s);
       border: 1px solid var(--border);
       background: var(--surface-dim);
       color: var(--on-surface);
       font-size: 16px;
+      line-height: 1.4;
       resize: vertical;
-      min-height: 40px;
+      min-height: 54px;
+      overflow-wrap: break-word;
     }
     .cue-box {
       margin-top: 8px;
@@ -1050,6 +1057,7 @@
       border-radius: var(--r-l);
       padding: 14px;
       margin-top: 12px;
+      margin-bottom: 24px;
       box-shadow: var(--shadow);
     }
     .export-head {
@@ -2327,16 +2335,15 @@
       }
 
       const SYNC_KEY = 'sm_gym_sheets_sync_v1';
-      const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbwrIMA7d8rYlb-4mR13eyxzkXSK2C9IJP2epB5H1GlKvkBiRzp9P6E0NjyuRP6By94DYg/exec';
+      const DEFAULT_SYNC_URL = '';
       function loadSyncCfg() {
-        const defaults = { url: DEFAULT_SYNC_URL, version: 'v7.1', lastHash: '', lastSyncIso: '', cachedDays: null };
+        const sharedUrl = (localStorage.getItem('forma_sync_url_v1') || '').trim();
+        const defaults = { url: sharedUrl || DEFAULT_SYNC_URL, version: 'v7.1', lastHash: '', lastSyncIso: '', cachedDays: null };
         try {
           const raw = localStorage.getItem(SYNC_KEY);
           if (!raw) return defaults;
           const parsed = JSON.parse(raw);
-          const cleanUrl = (!parsed.url || parsed.url.includes('AKfycbzaDG4yDBFxbCUidIRaIWxHx3gByZ6u5GXJcTMu_4IYA6j21Je3vCyVRrXXnBxmYlWxTw'))
-            ? DEFAULT_SYNC_URL
-            : parsed.url;
+          const cleanUrl = (parsed.url || '').trim() || sharedUrl || DEFAULT_SYNC_URL;
           return { ...defaults, ...parsed, url: cleanUrl };
         } catch (_) {
           return defaults;
@@ -2545,17 +2552,61 @@
         return `${formatKg(ex.weight)} ${suffix}`;
       }
 
-      function findLastGhost(ex) {
+      function findLastGhost(ex, exactVariant = false) {
         for (let i = 0; i < history.length; i++) {
           const sess = history[i];
-          const found = (sess.exercises || []).find((item) =>
+          const exact = (sess.exercises || []).find((item) =>
             item.catId === ex.catId && item.variant === ex.variant
-          ) || (sess.exercises || []).find((item) => item.catId === ex.catId);
-          if (found) {
-            return { session: sess, ex: found };
+          );
+          if (exact) {
+            return { session: sess, ex: exact };
+          }
+          if (!exactVariant) {
+            const fallback = (sess.exercises || []).find((item) => item.catId === ex.catId);
+            if (fallback) {
+              return { session: sess, ex: fallback };
+            }
           }
         }
         return null;
+      }
+
+      function crossDayLoadSync(dayIds = ['torso_a', 'pierna_a', 'torso_b', 'pierna_b']) {
+        const allDayKeys = ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'];
+        dayIds.forEach((dk) => {
+          const list = (state.days && state.days[dk]) || [];
+          list.forEach((ex) => {
+            if (ex.weightEdited || (ex.sets || []).some((s) => s.done)) return;
+
+            let bestSource = null;
+            for (const otherDk of allDayKeys) {
+              if (otherDk === dk) continue;
+              const match = ((state.days && state.days[otherDk]) || []).find((other) =>
+                other.catId === ex.catId &&
+                other.variant === ex.variant &&
+                (other.weightEdited || (other.sets || []).some((s) => s.done))
+              );
+              if (match) {
+                bestSource = { weight: match.weight, weightMode: match.weightMode };
+                break;
+              }
+            }
+
+            if (!bestSource) {
+              const ghost = findLastGhost(ex, true);
+              if (ghost && ghost.ex && ghost.ex.weight !== undefined) {
+                bestSource = { weight: ghost.ex.weight, weightMode: ghost.ex.weightMode };
+              }
+            }
+
+            if (bestSource && bestSource.weight !== undefined && Number(bestSource.weight) !== Number(ex.weight)) {
+              const w = Number(bestSource.weight);
+              ex.weight = w;
+              if (bestSource.weightMode) ex.weightMode = bestSource.weightMode;
+              (ex.sets || []).forEach((s) => { s.weight = w; });
+            }
+          });
+        });
       }
 
       function computeOverloadSuggestion(ex, ghost) {
@@ -2930,11 +2981,27 @@
       setInterval(() => {
         if (state.workoutTimer.status === 'running') renderWorkoutClock();
         if (state.restTimer.running) renderRestBar();
-      }, 250);
+      }, 1000);
 
       // ============================================================
       // 6. RENDER WORKOUT & EXERCISE CARDS
       // ============================================================
+      let pendingViewRender = false;
+      function isFormFieldFocused() {
+        const el = document.activeElement;
+        return Boolean(el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+      }
+
+      document.addEventListener('focusout', () => {
+        if (!pendingViewRender) return;
+        setTimeout(() => {
+          if (pendingViewRender && !isFormFieldFocused()) {
+            pendingViewRender = false;
+            renderActiveView(true);
+          }
+        }, 80);
+      });
+
       function updateHudProgress() {
         if (state.activeDay === 'history') return;
         const list = state.days[state.activeDay] || [];
@@ -2962,7 +3029,12 @@
         document.getElementById('history-view').style.display = isHistory ? 'block' : 'none';
       }
 
-      function renderActiveView() {
+      function renderActiveView(force = false) {
+        if (!force && isFormFieldFocused()) {
+          pendingViewRender = true;
+          return;
+        }
+        pendingViewRender = false;
         renderTabs();
         if (state.activeDay === 'history') {
           renderHistoryView();
@@ -3132,7 +3204,7 @@
                 ex.step = vMeta.step !== undefined ? vMeta.step : ex.step;
                 const anyDone = ex.sets.some((s) => s.done);
                 if (!anyDone && !ex.weightEdited) {
-                  const g = findLastGhost(ex);
+                  const g = findLastGhost(ex, true);
                   const w = g ? g.ex.weight : vMeta.weight;
                   ex.weight = w;
                   ex.sets.forEach((s) => { s.weight = w; });
@@ -3147,31 +3219,34 @@
         }
 
         // Ghost & Overload Coach Box
-        const ghost = findLastGhost(ex);
-        const coach = computeOverloadSuggestion(ex, ghost);
+        const exactGhost = findLastGhost(ex, true);
+        const coach = computeOverloadSuggestion(ex, exactGhost);
         const ghostBox = document.createElement('div');
         ghostBox.className = 'ghost-box';
 
         const prevRow = document.createElement('div');
         prevRow.className = 'ghost-prev';
         const prevSpan = document.createElement('span');
-        if (ghost) {
-          prevSpan.innerHTML = `👻 <strong>Última vez (${ghost.session.dateLabel}):</strong> ${formatRepsSummary(ghost.ex.sets)} · ${formatWeightSummary(ghost.ex)} · RIR ${ghost.ex.rir}`;
+        if (exactGhost) {
+          const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
+          const dayLabel = DAY_SHORT_LABELS[exactGhost.session.dayId] || exactGhost.session.dayTitle || '';
+          const rirSuffix = exactGhost.ex.rir ? ` · RIR ${exactGhost.ex.rir}` : '';
+          prevSpan.innerHTML = `👻 <strong>Último registro:</strong> ${exactGhost.session.dateLabel}${dayLabel ? ` (${dayLabel})` : ''} — ${formatRepsSummary(exactGhost.ex.sets)} @ ${formatWeightSummary(exactGhost.ex)}${rirSuffix}`;
         } else {
           prevSpan.innerHTML = `📌 <strong>Referencia:</strong> ${ex.refS7 || 'Base Sistema Maestro v7.1'}`;
         }
         prevRow.appendChild(prevSpan);
 
-        if (ghost) {
+        if (exactGhost) {
           const applyPrevBtn = document.createElement('button');
           applyPrevBtn.type = 'button';
           applyPrevBtn.className = 'delta-apply-btn';
           applyPrevBtn.textContent = 'Copiar anterior';
           applyPrevBtn.addEventListener('click', () => {
-            ex.weight = ghost.ex.weight;
-            ex.weightMode = ghost.ex.weightMode;
-            ex.rir = ghost.ex.rir;
-            ex.sets = ghost.ex.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: false }));
+            ex.weight = exactGhost.ex.weight;
+            ex.weightMode = exactGhost.ex.weightMode;
+            ex.rir = exactGhost.ex.rir;
+            ex.sets = exactGhost.ex.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: false }));
             saveState();
             refreshExerciseCard(card, ex, exIdx);
             showToast('Marcas anteriores cargadas');
@@ -3577,7 +3652,7 @@
 
         const nInput = document.createElement('textarea');
         nInput.className = 'notes-input';
-        nInput.rows = 1;
+        nInput.rows = 2;
         nInput.placeholder = 'Notas del ejercicio (ej: ajuste asiento, straps, sensaciones)...';
         nInput.value = ex.notes || '';
         nInput.addEventListener('input', () => {
@@ -3739,13 +3814,15 @@
 
         // Reset checks & timers for next session while keeping updated loads/reps
         exercises.forEach((ex) => {
+          ex.weightEdited = false;
           ex.sets.forEach((s) => { s.done = false; s.doneL = false; s.doneR = false; });
         });
+        crossDayLoadSync();
         state.workoutTimer = { status: 'idle', startedAt: null, accumulatedMs: 0 };
         stopRestTimer();
         saveState();
         renderWorkoutClock();
-        renderActiveView();
+        renderActiveView(true);
         showToast('💾 Sesión guardada en Historial');
       });
 
@@ -3853,8 +3930,11 @@
       document.querySelectorAll('.day-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.activeDay = btn.dataset.day;
+          if (state.activeDay !== 'history') {
+            crossDayLoadSync([state.activeDay]);
+          }
           saveState();
-          renderActiveView();
+          renderActiveView(true);
         });
       });
 
@@ -4431,6 +4511,7 @@
           torso_b: buildDefaultDay('torso_b'),
           pierna_b: buildDefaultDay('pierna_b')
         };
+        crossDayLoadSync();
         saveState();
         pendingSyncPayload = null;
         document.getElementById('sync-update-banner').style.display = 'none';
@@ -4440,8 +4521,14 @@
       }
 
       async function checkSheetsSync(manual) {
-        if (!syncCfg.url) {
+        const targetUrl = (syncCfg.url || localStorage.getItem('forma_sync_url_v1') || '').trim();
+        if (!targetUrl) {
           if (manual) showToast('Pegá primero la URL del Apps Script');
+          return;
+        }
+        const token = (localStorage.getItem('forma_sync_token_v1') || '').trim();
+        if (!token) {
+          if (manual) showToast('Configurá tu Clave Privada en Home para sincronizar');
           return;
         }
         if (!navigator.onLine) {
@@ -4449,11 +4536,14 @@
           return;
         }
         try {
-          const sep = syncCfg.url.includes('?') ? '&' : '?';
-          const chkRes = await fetchWithTimeout(`${syncCfg.url}${sep}action=check`, {}, 5000);
+          const chkRes = await fetchWithTimeout(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'check', token })
+          }, 5000);
           const chk = await chkRes.json();
           if (!chk || !chk.ok) {
-            if (manual) showToast('Error al consultar Google Sheets');
+            if (manual) showToast(chk && (chk.error === 'AUTH_INVALID' || chk.error === 'AUTH_NOT_CONFIGURED') ? 'Clave Privada inválida o no configurada en Apps Script' : 'Error al consultar Google Sheets');
             return;
           }
           syncCfg.lastSyncIso = new Date().toISOString();
@@ -4464,7 +4554,11 @@
             return;
           }
           // Hubo cambio de versión o sobrecarga semanal -> bajar rutina completa
-          const fullRes = await fetchWithTimeout(`${syncCfg.url}${sep}action=full`, {}, 7000);
+          const fullRes = await fetchWithTimeout(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'full', token })
+          }, 7000);
           const full = await fullRes.json();
           if (!full || !full.ok || !full.days) {
             if (manual) showToast('No se pudo leer la rutina del Sheets');
@@ -4520,6 +4614,7 @@
       function init() {
         updateSyncStatusUI();
         updateHistoryCount();
+        crossDayLoadSync();
         renderWorkoutClock();
         renderRestBar();
         renderActiveView();
@@ -4542,8 +4637,13 @@
         if (e.origin !== location.origin || !e.data || e.data.type !== 'forma-cloud-synced') return;
         history = loadHistory();
         updateHistoryCount();
-        if (!state.workoutTimer || !state.workoutTimer.running) {
+        if (isFormFieldFocused()) {
+          pendingViewRender = true;
+          return;
+        }
+        if (!state.workoutTimer || state.workoutTimer.status !== 'running') {
           state = loadState();
+          crossDayLoadSync();
           renderWorkoutClock();
         }
         renderActiveView();
