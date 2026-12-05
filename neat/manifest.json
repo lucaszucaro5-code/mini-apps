@@ -1,7 +1,7 @@
 {
-  "name": "Calculadora NEAT — Sistema Maestro v7.1",
-  "short_name": "NEAT v7.1",
-  "description": "Calculadora diaria de pasos equivalentes y gasto calórico NEAT calibrada para el Sistema Maestro v7.1.",
+  "name": "Calculadora NEAT — Sistema Maestro",
+  "short_name": "NEAT",
+  "description": "Calculadora diaria de pasos equivalentes y gasto calórico NEAT calibrada para el Sistema Maestro.",
   "start_url": "./index.html",
   "scope": "../",
   "display": "standalone",

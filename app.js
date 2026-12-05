@@ -49,6 +49,22 @@
 
   async function supaFetch(path, options = {}) {
     const s = getSupaSession();
+    if (s && s.access_token && s.refresh_token && s.expires_at && Date.now() >= s.expires_at) {
+      try {
+        const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_PUB, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: s.refresh_token })
+        });
+        const d = await r.json();
+        if (d.access_token) {
+          s.access_token = d.access_token;
+          s.refresh_token = d.refresh_token || s.refresh_token;
+          s.expires_at = Date.now() + ((d.expires_in || 3600) * 1000);
+          try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(s)); } catch (_) {}
+        }
+      } catch (_) {}
+    }
     const headers = Object.assign({ apikey: SUPABASE_PUB, 'Content-Type': 'application/json' }, options.headers || {});
     if (s && s.access_token) headers.Authorization = 'Bearer ' + s.access_token;
     const res = await fetch(SUPABASE_URL + path, Object.assign({}, options, { headers }));
@@ -354,20 +370,6 @@
     return nowIso;
   }
 
-  function getSyncToken() {
-    try {
-      return String(localStorage.getItem(KEYS.syncToken) || '').trim();
-    } catch (_) {
-      return '';
-    }
-  }
-
-  function setSyncToken(tok) {
-    try {
-      localStorage.setItem(KEYS.syncToken, String(tok || '').trim());
-    } catch (_) {}
-  }
-
   function isCloudDirty() {
     try {
       return localStorage.getItem(KEYS.cloudDirty) === '1' || Object.keys(syncQueue).length > 0;
@@ -395,24 +397,6 @@
     try { localStorage.setItem(KEYS.cloudDirty, '0'); } catch (_) {}
     syncQueue = {};
     writeJsonStorage(KEYS.syncQueue, syncQueue);
-  }
-
-  function getSyncUrl() {
-    const customUrl = localStorage.getItem(KEYS.syncUrl);
-    if (customUrl && customUrl.trim()) return customUrl.trim();
-    const gymSync = readJsonStorage(KEYS.gymSync, null);
-    if (gymSync && gymSync.url && gymSync.url.trim()) return gymSync.url.trim();
-    return DEFAULT_SYNC_URL;
-  }
-
-  function setSyncUrl(url) {
-    const clean = String(url || '').trim();
-    try { localStorage.setItem(KEYS.syncUrl, clean); } catch (_) {}
-    const gymSync = readJsonStorage(KEYS.gymSync, {});
-    if (gymSync && typeof gymSync === 'object') {
-      gymSync.url = clean || DEFAULT_SYNC_URL;
-      writeJsonStorage(KEYS.gymSync, gymSync);
-    }
   }
 
   function notifyOtherModules(eventType = 'forma-logs-updated') {

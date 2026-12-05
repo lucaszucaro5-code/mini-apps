@@ -1252,10 +1252,6 @@
         </div>
       </div>
 
-      <div id="sync-update-banner" style="display:none;margin-bottom:10px;padding:10px 12px;border-radius:14px;background:var(--accent-container);border:1px solid var(--primary);align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div style="font-size:12px;font-weight:700;color:var(--primary);" id="sync-banner-text">🔄 Nueva actualización en Sistema Maestro</div>
-        <button class="hud-btn primary" id="apply-pending-sync-btn" type="button">Aplicar ahora</button>
-      </div>
 
       <div class="ex-list" id="ex-list"></div>
 
@@ -3731,20 +3727,9 @@
         showToast(`Agregado: ${name}`);
       });
 
-      async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          return await fetch(url, { ...options, signal: controller.signal });
-        } finally {
-          clearTimeout(timer);
-        }
-      }
       // ============================================================
       // 11. GOOGLE SHEETS AUTO-SYNC (SISTEMA MAESTRO)
       // ============================================================
-      let pendingSyncPayload = null;
-
       function normalizeTxt(s) {
         return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       }
@@ -3783,201 +3768,21 @@
         return null;
       }
 
-      function parseSheetRowToExercise(row) {
-        const cat = matchCatalogForSheetRow(row.name);
-        const base = cat ? createExerciseInstance({ order: row.order, catId: cat.id }) : {
-          uid: `sheet_${Math.random().toString(36).slice(2, 8)}`,
-          catId: '__sheet__',
-          order: row.order || '•',
-          name: row.name,
-          isPosture: false,
-          variant: 'Estándar',
-          variants: ['Estándar'],
-          weight: 0,
-          weightMode: 'total',
-          weightEdited: false,
-          perSetWeight: false,
-          step: 2.5,
-          equipType: 'libre',
-          repMin: 8,
-          repMax: 12,
-          sets: [{ reps: 10, weight: 0, done: false }],
-          rir: '1-2',
-          restSec: 90,
-          badges: [],
-          cue: '',
-          refS7: '',
-          notes: ''
-        };
-
-        base.order = row.order || base.order;
-        base.name = row.name || base.name;
-        if (row.cue) base.cue = row.cue;
-        if (row.weightObj) base.refS7 = row.weightObj;
-
-        // Parse RIR from setsReps
-        const sr = String(row.setsReps || '');
-        const rirMatch = sr.match(/RIR\s*([0-9]+(?:-[0-9]+)?|Control)/i);
-        if (rirMatch) base.rir = rirMatch[1];
-
-        // Parse per-set reps like (12-12-10) or 3 x 8
-        const parenReps = sr.match(/\((\d+(?:-\d+)+)\)/);
-        const sxrMatch = sr.match(/(\d+)\s*[x×]\s*(\d+)(?:-(\d+))?/i);
-        let parsedReps = null;
-        if (parenReps) {
-          parsedReps = parenReps[1].split('-').map((n) => parseInt(n, 10)).filter((n) => !isNaN(n));
-        } else if (sxrMatch) {
-          const count = Math.max(1, parseInt(sxrMatch[1], 10) || 3);
-          const repVal = parseInt(sxrMatch[2], 10) || 10;
-          parsedReps = Array.from({ length: count }, () => repVal);
-          if (sxrMatch[3]) {
-            base.repMin = repVal;
-            base.repMax = parseInt(sxrMatch[3], 10) || repVal;
-          }
-        }
-
-        // Parse weight & mode from weightObj
-        const wo = String(row.weightObj || '');
-        const woLow = normalizeTxt(wo);
-        if (woLow.includes('peso corporal')) {
-          base.weightMode = 'bodyweight';
-          base.weight = 0;
-        } else if (woLow.includes('tobillera')) {
-          base.weightMode = 'ankle';
-          const tm = wo.match(/#(\d+)/);
-          if (tm) base.weight = parseInt(tm[1], 10);
-        } else {
-          if (woLow.includes('c/u') || woLow.includes('por lado') || woLow.includes('/lado')) {
-            base.weightMode = woLow.includes('en discos') ? 'total' : 'per_side';
-          } else {
-            base.weightMode = 'total';
-          }
-          const wm = wo.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
-          if (wm) {
-            base.weight = parseFloat(wm[1].replace(',', '.'));
-          }
-        }
-
-        if (parsedReps && parsedReps.length) {
-          base.sets = parsedReps.map((r) => ({ reps: r, weight: base.weight, done: false, doneL: false, doneR: false }));
-        } else {
-          base.sets.forEach((s) => { s.weight = base.weight; });
-        }
-
-        return base;
-      }
-
       function updateSyncStatusUI() {
         const badge = document.getElementById('app-version-badge');
         const box = document.getElementById('sync-status-box');
         const ver = planVersionLabel();
         if (badge) badge.textContent = ver ? '· ' + ver : '';
         if (box) {
-          if (supaLoggedIn()) {
-            box.innerHTML = '<strong>Forma Cloud conectado.</strong> Plan: ' + (ver || 'local') + '. Los cambios se sincronizan al abrir con internet.';
-          } else {
-            box.innerHTML = '<strong>Sin sesión.</strong> Conectá tu cuenta desde la app principal (Home → píldora de sync) para bajar el plan oficial y las revisiones.';
-          }
-        }
-      }
-
-      function applySheetsPayload(payload) {
-        if (!payload || !payload.days) return;
-        const prevNotes = {};
-        ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
-          (state.days[dk] || []).forEach((ex) => {
-            if (ex.notes && ex.notes.trim()) prevNotes[`${dk}:${ex.catId}`] = ex.notes;
-          });
-        });
-
-        const parsedDays = {};
-        ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
-          const rows = payload.days[dk] || [];
-          parsedDays[dk] = rows.length ? rows.map((r) => {
-            const item = parseSheetRowToExercise(r);
-            const savedNote = prevNotes[`${dk}:${item.catId}`];
-            if (savedNote) item.notes = savedNote;
-            return item;
-          }) : buildDefaultDay(dk);
-        });
-        syncCfg.version = payload.version || '';
-        syncCfg.lastHash = payload.hash || '';
-        syncCfg.lastSyncIso = new Date().toISOString();
-        syncCfg.cachedDays = parsedDays;
-        saveSyncCfg();
-
-        state.days = {
-          torso_a: buildDefaultDay('torso_a'),
-          pierna_a: buildDefaultDay('pierna_a'),
-          torso_b: buildDefaultDay('torso_b'),
-          pierna_b: buildDefaultDay('pierna_b')
-        };
-        crossDayLoadSync();
-        saveState();
-        pendingSyncPayload = null;
-        document.getElementById('sync-update-banner').style.display = 'none';
-        updateSyncStatusUI();
-        renderActiveView();
-        showToast(`🔄 Sistema Maestro actualizado (${syncCfg.version})`);
-      }
-
-      async function checkSheetsSync(manual) {
-        const targetUrl = (syncCfg.url || localStorage.getItem('forma_sync_url_v1') || '').trim();
-        if (!targetUrl) {
-          if (manual) showToast('Pegá primero la URL del Apps Script');
-          return;
-        }
-        const token = (localStorage.getItem('forma_sync_token_v1') || '').trim();
-        if (!token) {
-          if (manual) showToast('Configurá tu Clave Privada en Home para sincronizar');
-          return;
-        }
-        if (!navigator.onLine) {
-          if (manual) showToast('Sin conexión para revisar Sheets');
-          return;
-        }
-        try {
-          const chkRes = await fetchWithTimeout(targetUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'check', token })
-          }, 5000);
-          const chk = await chkRes.json();
-          if (!chk || !chk.ok) {
-            if (manual) showToast(chk && (chk.error === 'AUTH_INVALID' || chk.error === 'AUTH_NOT_CONFIGURED') ? 'Clave Privada inválida o no configurada en Apps Script' : 'Error al consultar Google Sheets');
-            return;
-          }
-          syncCfg.lastSyncIso = new Date().toISOString();
-          if (chk.hash && chk.hash === syncCfg.lastHash) {
-            saveSyncCfg();
-            updateSyncStatusUI();
-            if (manual) showToast(`✅ Al día (${chk.version || syncCfg.version})`);
-            return;
-          }
-          // Hubo cambio de versión o sobrecarga semanal -> bajar rutina completa
-          const fullRes = await fetchWithTimeout(targetUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'full', token })
-          }, 7000);
-          const full = await fullRes.json();
-          if (!full || !full.ok || !full.days) {
-            if (manual) showToast('No se pudo leer la rutina del Sheets');
-            return;
-          }
-          const anyInProgress = Object.values(state.days || {}).some((list) =>
-            (list || []).some((ex) => (ex.sets || []).some((s) => s.done))
-          );
-          if (anyInProgress && !manual) {
-            pendingSyncPayload = full;
-            const b = document.getElementById('sync-update-banner');
-            document.getElementById('sync-banner-text').textContent = `🔄 Hay cambios en Sistema Maestro (${full.version}) — Tus checks ✓ actuales están protegidos`;
-            b.style.display = 'flex';
-          } else {
-            applySheetsPayload(full);
-          }
-        } catch (_) {
-          if (manual) showToast('Timeout o error de red con Google Sheets');
+          box.textContent = '';
+          const strong = document.createElement('strong');
+          strong.textContent = supaLoggedIn() ? 'Forma Cloud conectado. ' : 'Sin sesión. ';
+          box.appendChild(strong);
+          box.appendChild(document.createTextNode(
+            supaLoggedIn()
+              ? 'Plan: ' + (ver || 'local') + '. Los cambios se sincronizan al abrir con internet.'
+              : 'Conectá tu cuenta desde la app principal (Home → píldora de sync) para bajar el plan oficial y las revisiones.'
+          ));
         }
       }
 
@@ -4002,9 +3807,6 @@
         syncModal.classList.remove('open');
         showToast('Sesión cerrada');
       });
-      document.getElementById('apply-pending-sync-btn').addEventListener('click', () => {
-        if (pendingSyncPayload) applySheetsPayload(pendingSyncPayload);
-      });
       // ============================================================
       // 13. FORMA CLOUD (SUPABASE) — PLAN OFICIAL + REVISIÓN SEMANAL + SESIONES
       // ============================================================
@@ -4028,6 +3830,22 @@
 
       async function supaFetch(path, options = {}) {
         const s = getSupaSession();
+        if (s && s.access_token && s.refresh_token && s.expires_at && Date.now() >= s.expires_at) {
+          try {
+            const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+              method: 'POST',
+              headers: { apikey: SUPABASE_PUB, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refresh_token: s.refresh_token })
+            });
+            const d = await r.json();
+            if (d.access_token) {
+              s.access_token = d.access_token;
+              s.refresh_token = d.refresh_token || s.refresh_token;
+              s.expires_at = Date.now() + ((d.expires_in || 3600) * 1000);
+              try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(s)); } catch (_) {}
+            }
+          } catch (_) {}
+        }
         const headers = Object.assign({ apikey: SUPABASE_PUB, 'Content-Type': 'application/json' }, options.headers || {});
         if (s && s.access_token) headers.Authorization = 'Bearer ' + s.access_token;
         const res = await fetch(SUPABASE_URL + path, Object.assign({}, options, { headers }));
@@ -4251,8 +4069,19 @@
       }
 
       // --- SESIONES → FORMA CLOUD ---
-      async function pushSessionToSupabase(record) {
-        if (!supaLoggedIn() || !navigator.onLine) return;
+      const SESSION_QUEUE_KEY = 'forma_session_queue_v1';
+
+      function enqueueSession(record) {
+        try {
+          const q = JSON.parse(localStorage.getItem(SESSION_QUEUE_KEY) || '[]');
+          const fresh = q.filter((r) => !(r && r.id === record.id));
+          fresh.unshift(record);
+          localStorage.setItem(SESSION_QUEUE_KEY, JSON.stringify(fresh.slice(0, 20)));
+        } catch (_) {}
+      }
+
+      async function pushSessionOnce(record) {
+        if (!supaLoggedIn() || !navigator.onLine) return false;
         try {
           const dateIso = (record.isoDate || new Date().toISOString()).slice(0, 10);
           const sessRes = await supaFetch('/rest/v1/sessions?on_conflict=user_id,date,day_key', {
@@ -4266,8 +4095,9 @@
               source: 'forma'
             })
           });
-          if (!sessRes.ok || !Array.isArray(sessRes.data) || !sessRes.data.length) return;
+          if (!sessRes.ok || !Array.isArray(sessRes.data) || !sessRes.data.length) return false;
           const sessionId = sessRes.data[0].id;
+          await supaFetch('/rest/v1/session_sets?session_id=eq.' + encodeURIComponent(sessionId), { method: 'DELETE' });
           const rows = [];
           (record.exercises || []).forEach((ex) => {
             (ex.sets || []).forEach((s, i) => {
@@ -4284,14 +4114,39 @@
             });
           });
           if (rows.length) {
-            await supaFetch('/rest/v1/session_sets', { method: 'POST', body: JSON.stringify(rows) });
+            const ins = await supaFetch('/rest/v1/session_sets', { method: 'POST', body: JSON.stringify(rows) });
+            if (!ins.ok) return false;
           }
-          showToast('✅ Sesión sincronizada con Forma Cloud');
+          return true;
         } catch (_) {
-          showToast('Sesión guardada local · cloud pendiente');
+          return false;
         }
       }
 
+      async function pushSessionToSupabase(record) {
+        const ok = await pushSessionOnce(record);
+        if (ok) {
+          showToast('✅ Sesión sincronizada con Forma Cloud');
+        } else {
+          enqueueSession(record);
+          showToast('Sesión guardada local · se sincronizará sola');
+        }
+      }
+
+      async function flushSessionQueue() {
+        if (!supaLoggedIn() || !navigator.onLine) return;
+        let q = [];
+        try { q = JSON.parse(localStorage.getItem(SESSION_QUEUE_KEY) || '[]'); } catch (_) {}
+        if (!q.length) return;
+        const remaining = [];
+        for (const rec of q) {
+          const ok = await pushSessionOnce(rec);
+          if (!ok) remaining.push(rec);
+        }
+        try { localStorage.setItem(SESSION_QUEUE_KEY, JSON.stringify(remaining)); } catch (_) {}
+      }
+
+      window.addEventListener('online', flushSessionQueue);
       // ============================================================
       // 12. INIT (RENDER INMEDIATO SIN BLOQUEOS)
       // ============================================================
@@ -4305,6 +4160,7 @@
         if (supaLoggedIn() && navigator.onLine) {
           fetchPlanFromSupabase().then((ok) => { if (ok) applyPlanToState(); });
           fetchWeeklyReviews();
+          flushSessionQueue();
         }
       }
 
