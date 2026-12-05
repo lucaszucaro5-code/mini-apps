@@ -50,7 +50,7 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
   - `Pesajes, Medidas y Proyección`: 35 registros diarios desde `2026-09-21` (`76,5 kg`) hasta `2026-11-20` (`72,3 kg`).
   - `Alimentación y Equivalencias`: Presupuesto congelado `2.316 kcal`, bloques horarios y matriz de equivalencias isocalóricas.
   - `Rutina Gym, Postura y Cardio`: Protocolo Torso/Pierna A-B (v8.0).
-- Puente histórico Google Apps Script en `C:\dev\apps\mini-apps\gym\apps_script_sync.gs` (en desuso; reemplazado por Supabase).
+- Puente histórico Google Apps Script archivado en `C:\dev\apps\mini-apps\docs\archive\apps_script_sync.gs` (en desuso; reemplazado por Supabase).
 - Módulos existentes `C:\dev\apps\mini-apps\neat\` (v7.2) y `C:\dev\apps\mini-apps\gym\` (migrado a v8.0).
 
 ## Product Principles
