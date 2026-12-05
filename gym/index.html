@@ -806,8 +806,8 @@
       flex-shrink: 0;
     }
     .set-row.done .set-check {
-      background: var(--positive-bright);
-      color: #ffffff;
+      background: var(--positive);
+      color: var(--on-positive);
       border-color: transparent;
     }
     .uni-checks {
@@ -822,8 +822,8 @@
       font-weight: 800;
     }
     .set-check.uni.checked {
-      background: var(--positive-bright);
-      color: #ffffff;
+      background: var(--positive);
+      color: var(--on-positive);
       border-color: transparent;
     }
 
@@ -3604,7 +3604,25 @@
       function renderHistoryView() {
         const listEl = document.getElementById('history-list');
         if (!history.length) {
-          listEl.innerHTML = '<div class="history-card empty-state"><div class="empty-state-icon">🏋️</div><div class="empty-state-title">Todavía no hay sesiones</div><div class="empty-state-sub">Completá un entrenamiento y tocá <strong>Finalizar y Guardar Sesión</strong> para guardar la primera.</div></div>';
+          const empty = document.createElement('div');
+          empty.className = 'history-card empty-state';
+          const emptyIcon = document.createElement('div');
+          emptyIcon.className = 'empty-state-icon';
+          emptyIcon.textContent = '🏋️';
+          const emptyTitle = document.createElement('div');
+          emptyTitle.className = 'empty-state-title';
+          emptyTitle.textContent = 'Todavía no hay sesiones';
+          const emptySub = document.createElement('div');
+          emptySub.className = 'empty-state-sub';
+          emptySub.appendChild(document.createTextNode('Completá un entrenamiento y tocá '));
+          const emptyStrong = document.createElement('strong');
+          emptyStrong.textContent = 'Finalizar y Guardar Sesión';
+          emptySub.appendChild(emptyStrong);
+          emptySub.appendChild(document.createTextNode(' para guardar la primera.'));
+          empty.appendChild(emptyIcon);
+          empty.appendChild(emptyTitle);
+          empty.appendChild(emptySub);
+          listEl.appendChild(empty);
           return;
         }
         listEl.innerHTML = '';
