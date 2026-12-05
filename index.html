@@ -184,7 +184,7 @@
               Los datos se guardan primero en este dispositivo sin conexión. Cuando haya internet, se sincronizan con Google Sheets.
             </div>
             <div class="btn-row">
-              <button type="button" class="btn btn-primary btn-sm btn-grow" id="btn-sync-now">Sincronizar con Sheets</button>
+              <button type="button" class="btn btn-primary btn-sm btn-grow" id="btn-sync-now">Sincronizar con Forma Cloud</button>
               <button type="button" class="btn btn-sm" id="btn-export-csv">Planilla CSV</button>
               <button type="button" class="btn btn-sm" id="btn-export-json">Backup JSON</button>
             </div>
@@ -208,7 +208,7 @@
 
       <!-- ==================== TAB 2: GYM ==================== -->
       <section id="view-gym" class="forma-view is-frame-view" aria-label="Entrenamiento Gym">
-        <iframe id="frame-gym" class="module-iframe" title="Gym Tracker Sistema Maestro v7.1" src="about:blank"></iframe>
+        <iframe id="frame-gym" class="module-iframe" title="Gym Tracker" src="about:blank"></iframe>
       </section>
 
       <!-- ==================== TAB 3: NEAT ==================== -->
@@ -221,7 +221,7 @@
         <div class="view-inner">
           <div class="page-header">
             <h1 class="page-title">Meals</h1>
-            <p class="page-subtitle">Plan Sistema Maestro v7.1 · 2.316 kcal · 156,4 g P · 288 g C · 65 g G</p>
+            <p class="page-subtitle">Plan Sistema Maestro · 2.316 kcal · 156,4 g P · 288 g C · 65 g G</p>
           </div>
 
           <!-- MODULE 1: RAW <-> COOKED CALCULATOR -->
@@ -314,7 +314,7 @@
           <article class="card">
             <div class="segmented" role="tablist" aria-label="Herramientas de reemplazo">
               <button type="button" class="seg-btn is-active" data-eq-tab="calc">Reemplazo Parcial</button>
-              <button type="button" class="seg-btn" data-eq-tab="matrix">Matriz v7.1</button>
+              <button type="button" class="seg-btn" data-eq-tab="matrix">Matriz oficial</button>
               <button type="button" class="seg-btn" data-eq-tab="custom">Mis Equivalencias</button>
             </div>
 
@@ -379,7 +379,7 @@
               </div>
             </div>
 
-            <!-- Eq Tab 2: Official Matrix v7.1 -->
+            <!-- Eq Tab 2: Official Matrix -->
             <div id="eq-panel-matrix" style="display:none;">
               <div id="official-matrix-list" class="inset-list" style="margin-bottom:0;"></div>
             </div>
@@ -465,41 +465,11 @@
             <div id="ex-list" class="inset-list" style="margin-bottom:0;"></div>
           </article>
 
-          <!-- MODULE 4: PHOTO CAPTURE UI (GEMINI READY - NOT WIRED YET) -->
-          <div class="section-heading-row">
-            <h2 class="section-heading">Carga por Foto</h2>
-            <span class="pill pill-neutral">UI lista</span>
-          </div>
-
-          <article class="card">
-            <div class="photo-dropzone">
-              <div id="meal-photo-preview-wrap"></div>
-              <p id="meal-photo-empty-text" class="inset-row-desc" style="margin: 0 0 10px;">
-                Sacá una foto a un plato o tabla nutricional para dejar preparada la carga visual con Gemini IA.
-              </p>
-              <input id="in-meal-photo" type="file" accept="image/*" capture="environment" style="display:none;">
-              <div class="btn-row" style="justify-content:center;">
-                <button type="button" class="btn btn-sm" id="btn-pick-meal-photo">Elegir o sacar foto</button>
-                <button type="button" class="btn btn-sm btn-ghost-danger" id="btn-clear-meal-photo" style="display:none;">Quitar</button>
-              </div>
-            </div>
-            <div class="field" style="margin-bottom: 10px;">
-              <label for="meal-photo-note">Contexto opcional de la foto</label>
-              <input id="meal-photo-note" class="input input-sm" type="text" placeholder="Ej. Etiqueta nutricional o porción de restaurante">
-            </div>
-            <button type="button" class="btn btn-full" id="btn-analyze-gemini-soon" disabled>
-              Analizar con Gemini IA (Próximamente)
-            </button>
-            <div class="sub-label" style="margin-top: 6px; text-align: center;">
-              Interfaz local preparada sin conexión a API externa todavía.
-            </div>
-          </article>
-
           <!-- MODULE 5: FIXED PLAN REFERENCE -->
           <article class="card">
             <details class="menu-details">
               <summary>
-                <span>Menú Fijo Diario (Sistema Maestro v7.1)</span>
+                <span>Menú Fijo Diario (Sistema Maestro)</span>
                 <span class="sub-label">Ver horarios y gramos ⌄</span>
               </summary>
               <div id="fixed-menu-list" style="margin-top: 8px;"></div>
@@ -550,47 +520,36 @@
   <div class="sheet-backdrop" id="sync-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-sheet-title">
     <div class="sheet-panel">
       <div class="card-header">
-        <h3 class="card-title" id="sync-sheet-title">Sincronización y Respaldo Offline</h3>
+        <h3 class="card-title" id="sync-sheet-title">Cuenta y Respaldo Forma Cloud</h3>
         <button type="button" class="btn btn-sm" id="btn-close-sync-sheet">Cerrar</button>
       </div>
 
       <p class="inset-row-desc" style="margin-top:0;">
-        La app funciona 100% sin internet guardando tus datos localmente. Cuando hay señal, sincroniza <strong>Home, NEAT, Meals y Gym</strong> entre tu PC y tu iPhone mediante tu Google Drive y la planilla <strong>Sistema Maestro v7.1</strong>.
+        Tu base privada <strong>Forma Cloud (Supabase)</strong> guarda plan, entrenamientos, pesajes y revisiones semanales. La app sigue funcionando 100% offline y sincroniza cuando hay señal.
       </p>
 
       <div class="field" style="margin-bottom: 10px;">
-        <label for="sync-endpoint-input">URL Google Apps Script (/exec)</label>
-        <input id="sync-endpoint-input" class="input input-sm" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+        <label for="supa-email">Mail de la cuenta</label>
+        <input id="supa-email" class="input input-sm" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="tumail@ejemplo.com">
       </div>
 
       <div class="field" style="margin-bottom: 10px;">
-        <label for="sync-token-input">Clave privada de sync (debe coincidir con SYNC_SECRET)</label>
+        <label for="supa-password">Contraseña</label>
         <div class="btn-row" style="align-items:stretch;">
-          <input id="sync-token-input" class="input input-sm" style="flex:1;" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu clave privada PC ↔ iPhone">
-          <button type="button" class="btn btn-sm" id="btn-toggle-sync-token" aria-label="Mostrar u ocultar clave">Ver</button>
+          <input id="supa-password" class="input input-sm" style="flex:1;" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Contraseña de Forma Cloud">
+          <button type="button" class="btn btn-sm" id="btn-supa-toggle-password" aria-label="Mostrar u ocultar contraseña">Ver</button>
         </div>
       </div>
 
       <div class="sub-label" id="sheet-sync-detail" style="margin-bottom: 10px;">
-        Ingresá la misma clave privada en PC e iPhone para sincronizar entre dispositivos.
+        Entrá una sola vez por dispositivo; después la sincronización es automática.
       </div>
 
       <div class="btn-row" style="margin-bottom: 12px;">
-        <button type="button" class="btn btn-primary btn-sm btn-grow" id="btn-sheet-sync-now">Sincronizar ahora</button>
-        <button type="button" class="btn btn-sm" id="btn-sheet-save-url">Guardar config</button>
+        <button type="button" class="btn btn-primary btn-sm btn-grow" id="btn-supa-login">Conectar</button>
+        <button type="button" class="btn btn-sm" id="btn-supa-sync-now">Sincronizar ahora</button>
+        <button type="button" class="btn btn-sm" id="btn-supa-logout">Salir</button>
       </div>
-
-      <details class="menu-details" style="margin-bottom: 12px; padding: 10px 12px; border-radius: var(--r-ctrl); background: var(--surface-3); border: 0.5px solid var(--separator);">
-        <summary>
-          <span style="font-size:13px;">Cómo activar en script.google.com (1 sola vez)</span>
-          <span class="sub-label">Ver pasos ⌄</span>
-        </summary>
-        <ol class="inset-row-desc" style="margin: 8px 0 0; padding-left: 18px;">
-          <li>Abrí tu proyecto en <strong>script.google.com</strong> y pegá el nuevo código de <code>gym/apps_script_sync.gs</code>.</li>
-          <li>Cambiá <code>const SYNC_SECRET = '...'</code> por una clave tuya privada.</li>
-          <li>Tocá <strong>Implementar → Administrar implementaciones → Editar (lápiz) → Nueva versión → Implementar</strong>.</li>
-        </ol>
-      </details>
 
       <div class="card-header" style="margin-bottom: 8px; padding-top: 10px; border-top: 0.5px solid var(--separator);">
         <span class="card-title">Planillas y Archivos de Respaldo</span>

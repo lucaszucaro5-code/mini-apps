@@ -26,7 +26,75 @@
 
   const DEFAULT_SYNC_URL = '';
 
-  // Constantes Protocolo Sistema Maestro v7.1
+  // Forma Cloud (Supabase) — login y REST
+  const SUPABASE_URL = 'https://eklxzvtujvisvjtblohf.supabase.co';
+  const SUPABASE_PUB = 'sb_publishable_03Yk50XAz5ydyK5aBjwTSA_w5xtzSMP';
+  const SUPA_SESSION_KEY = 'forma_supabase_session_v1';
+  let PLAN_VERSION = (function () {
+    try { return localStorage.getItem('forma_plan_version_v1') || ''; } catch (_) { return ''; }
+  })();
+
+  function getSupaSession() {
+    try { return JSON.parse(localStorage.getItem(SUPA_SESSION_KEY) || 'null'); } catch (_) { return null; }
+  }
+
+  function supaLoggedIn() {
+    const s = getSupaSession();
+    return !!(s && s.access_token && (!s.expires_at || Date.now() < s.expires_at));
+  }
+
+  function supaLogout() {
+    try { localStorage.removeItem(SUPA_SESSION_KEY); } catch (_) {}
+  }
+
+  async function supaFetch(path, options = {}) {
+    const s = getSupaSession();
+    const headers = Object.assign({ apikey: SUPABASE_PUB, 'Content-Type': 'application/json' }, options.headers || {});
+    if (s && s.access_token) headers.Authorization = 'Bearer ' + s.access_token;
+    const res = await fetch(SUPABASE_URL + path, Object.assign({}, options, { headers }));
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  function saveSupaSession(s) {
+    try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+
+  function openLoginSheet() {
+    const sheet = document.getElementById('sync-sheet');
+    if (sheet) sheet.classList.add('is-open');
+  }
+
+  async function supaLogin(email, password) {
+    try {
+      const res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUB, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.access_token) {
+        showToast(data.msg || data.error_description || 'Credenciales incorrectas');
+        return false;
+      }
+      saveSupaSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || null,
+        expires_at: Date.now() + ((data.expires_in || 3600) * 1000),
+        email: email
+      });
+      updateSyncStatusUI();
+      syncWithSupabase(true);
+      showToast('Cuenta conectada · sincronizando');
+      return true;
+    } catch (_) {
+      showToast('Sin conexión para entrar');
+      return false;
+    }
+  }
+
+  // Constantes Protocolo Sistema Maestro (valores por defecto; el plan oficial llega de Forma Cloud)
   const PROTOCOL = {
     startWeightKg: 76.5,
     startWaistCm: 93.0,
@@ -47,7 +115,7 @@
   // Datos reales se cargan vía sync privado con clave o importación local (no expuestos en el repo público)
   const SEED_PESAJES = [];
 
-  // ==================== DATOS NUTRICIÓN v7.1 ====================
+  // ==================== DATOS NUTRICIÓN ====================
   const QUOTA_PRESETS = [
     { id: 'papa_pollo', label: 'Papa Pollo (330g)', grams: 330, dir: 'raw_to_cooked', factorId: 'papa_horno' },
     { id: 'papa_carne', label: 'Papa Carne (245g)', grams: 245, dir: 'raw_to_cooked', factorId: 'papa_horno' },
@@ -382,8 +450,8 @@
     if (tab === 'home') {
       loadAppData();
       renderHome();
-      if (isCloudDirty() && navigator.onLine && getSyncToken() && !syncBusy) {
-        syncWithSheets(false);
+      if (isCloudDirty() && navigator.onLine && supaLoggedIn() && !syncBusy) {
+        syncWithSupabase(false);
       }
     }
     if (tab === 'meals') {
@@ -507,7 +575,7 @@
 
     document.getElementById('home-greeting-title').textContent = 'Hoy';
     document.getElementById('home-subtitle').textContent =
-      `${formatDateDisplay(todayIso)} · Plan Sistema Maestro v7.1 · Sem ${weekNum}`;
+      `${formatDateDisplay(todayIso)} · Plan Sistema Maestro${PLAN_VERSION ? ' ' + PLAN_VERSION : ''} · Sem ${weekNum}`;
 
     const datesAsc = Object.keys(logs).sort();
     const datesDesc = [...datesAsc].reverse();
@@ -751,9 +819,9 @@
     notifyOtherModules('forma-logs-updated');
     scheduleCloudPush(dateIso);
 
-    if (navigator.onLine && getSyncToken()) {
+    if (navigator.onLine && supaLoggedIn()) {
       showToast(`Guardado local · Sincronizando ${formatShortDate(dateIso)}...`);
-    } else if (!getSyncToken()) {
+    } else if (!supaLoggedIn()) {
       showToast(`Guardado local (${formatShortDate(dateIso)}). Configurá tu Clave Privada para sync PC ↔ iPhone.`);
     } else {
       showToast(`Guardado offline (${formatShortDate(dateIso)}). Se sincronizará al volver internet.`);
@@ -940,11 +1008,11 @@
   function scheduleCloudPush(changedDate = null) {
     markCloudDirty(changedDate);
     updateSyncStatusUI();
-    if (!navigator.onLine || !getSyncToken()) return;
+    if (!navigator.onLine || !supaLoggedIn()) return;
     if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(() => {
       syncDebounceTimer = null;
-      syncWithSheets(false);
+      syncWithSupabase(false);
     }, 1200);
   }
 
@@ -953,7 +1021,7 @@
     const label = document.getElementById('topbar-sync-label');
     const pendingCount = Object.keys(syncQueue).length;
     const dirty = isCloudDirty();
-    const token = getSyncToken();
+    const logged = supaLoggedIn();
     const lastErr = String(localStorage.getItem(KEYS.lastSyncError) || '');
     const qBadge = document.getElementById('sync-queue-badge');
     const summary = document.getElementById('home-sync-summary');
@@ -966,58 +1034,33 @@
       dot.className = 'sync-dot is-offline';
       label.textContent = pendTotal > 0 ? `Offline (${pendTotal})` : 'Sin conexión';
       summary.textContent = `Modo offline activo. Tus ${Object.keys(logs).length} días están a salvo en este dispositivo${pendTotal ? ' (hay cambios esperando señal)' : ''}.`;
-    } else if (!getSyncUrl()) {
+    } else if (!logged) {
       dot.className = 'sync-dot is-pending';
-      label.textContent = 'Configurar sync';
-      summary.textContent = 'Guardado local activo. Tocá la píldora superior derecha para pegar tu URL de Apps Script y tu Clave Privada.';
-    } else if (!token) {
-      dot.className = 'sync-dot is-pending';
-      label.textContent = 'Configurar clave';
-      summary.textContent = 'Guardado local activo. Tocá la píldora superior derecha para ingresar tu Clave Privada y sincronizar PC ↔ iPhone.';
-    } else if (lastErr === 'AUTH_INVALID') {
-      dot.className = 'sync-dot is-offline';
-      label.textContent = 'Revisar clave';
-      summary.textContent = 'La clave privada en este dispositivo no coincide con SYNC_SECRET (revisá mayúsculas o espacios).';
-    } else if (lastErr === 'AUTH_NOT_CONFIGURED') {
-      dot.className = 'sync-dot is-offline';
-      label.textContent = 'Falta SYNC_SECRET';
-      summary.textContent = 'Falta cambiar SYNC_SECRET y publicar Nueva versión en Google Apps Script.';
+      label.textContent = 'Conectar cuenta';
+      summary.textContent = 'Guardado local activo. Tocá la píldora superior derecha para entrar con tu cuenta y sincronizar con Forma Cloud.';
     } else if (pendTotal > 0) {
       dot.className = 'sync-dot is-pending';
       label.textContent = `Pendiente (${pendTotal})`;
       summary.textContent = lastErr
-        ? `Pendiente de sync (${lastErr}). Tocá Sincronizar con Sheets para reintentar.`
-        : 'Cambios listos para sincronizar entre PC, iPhone y Google Sheets.';
+        ? `Pendiente de sync (${lastErr}). Tocá Sincronizar para reintentar.`
+        : 'Cambios listos para sincronizar con Forma Cloud.';
     } else {
       dot.className = 'sync-dot';
       label.textContent = swReady ? 'Sincronizado' : 'En línea';
       const lastIso = localStorage.getItem(KEYS.lastSync);
       summary.textContent = lastIso
-        ? `PC ↔ iPhone y respaldo al día · Último sync: ${new Date(lastIso).toLocaleString('es-AR')}.`
-        : 'Base local + sync automático listos. Tocá Sincronizar para traer datos del otro dispositivo.';
+        ? `Cuenta conectada · Último sync: ${new Date(lastIso).toLocaleString('es-AR')}.`
+        : 'Cuenta conectada · Listo para sincronizar.';
     }
 
     if (sheetDetail) {
-      const lastIso = localStorage.getItem(KEYS.lastSync);
-      if (!getSyncUrl()) {
-        sheetDetail.textContent = 'Falta pegar la URL de Apps Script y la Clave Privada.';
-      } else if (!token) {
-        sheetDetail.textContent = 'Falta ingresar la Clave Privada en este dispositivo.';
-      } else if (lastErr === 'AUTH_INVALID') {
-        sheetDetail.textContent = 'Error: Clave Privada incorrecta (revisá mayúsculas o espacios).';
-      } else if (lastErr === 'AUTH_NOT_CONFIGURED') {
-        sheetDetail.textContent = 'Error: SYNC_SECRET no configurado en Apps Script.';
-      } else if (lastErr) {
-        sheetDetail.textContent = `Último intento fallido (${lastErr}). Reintentando al sincronizar.`;
-      } else {
-        sheetDetail.textContent = lastIso
-          ? `Clave configurada · Último sync: ${new Date(lastIso).toLocaleString('es-AR')}`
-          : 'Clave configurada · Listo para sincronizar.';
-      }
+      sheetDetail.textContent = logged
+        ? `Plan ${PLAN_VERSION ? PLAN_VERSION : 'local'} · Sincronización automática al abrir con internet.`
+        : 'Entrá con tu mail y contraseña de Forma Cloud (una sola vez por dispositivo).';
     }
   }
 
-  async function syncWithSheets(manual = false) {
+  async function syncWithSupabase(manual = false) {
     if (syncBusy) {
       syncQueuedWhileBusy = true;
       return;
@@ -1027,101 +1070,88 @@
       updateSyncStatusUI();
       return;
     }
-
-    const url = getSyncUrl();
-    if (!url) {
+    if (!supaLoggedIn()) {
       updateSyncStatusUI();
-      if (manual) {
-        document.getElementById('sync-endpoint-input').value = '';
-        document.getElementById('sync-token-input').value = getSyncToken();
-        document.getElementById('sync-sheet').classList.add('is-open');
-        document.getElementById('sync-endpoint-input').focus();
-        showToast('Configurá la URL de Apps Script y tu Clave Privada.');
-      }
-      return;
-    }
-
-    const token = getSyncToken();
-    if (!token) {
-      updateSyncStatusUI();
-      if (manual) {
-        document.getElementById('sync-endpoint-input').value = url;
-        document.getElementById('sync-token-input').value = '';
-        document.getElementById('sync-sheet').classList.add('is-open');
-        document.getElementById('sync-token-input').focus();
-        showToast('Ingresá tu Clave Privada para activar sync PC ↔ iPhone.');
-      }
+      if (manual) openLoginSheet();
       return;
     }
 
     syncBusy = true;
     lastAutoPullMs = Date.now();
     try {
-      const shouldPush = manual || isCloudDirty();
-      let resData = null;
-
-      if (shouldPush) {
-        const changedDates = Object.keys(syncQueue);
-        const payload = {
-          action: 'cloud_sync',
-          token,
-          changedDates,
-          state: collectLocalCloudState()
-        };
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        resData = await res.json().catch(() => null);
-      } else {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'cloud_pull', token })
-        });
-        resData = await res.json().catch(() => null);
-      }
-
-      if (!resData) {
-        try { localStorage.setItem(KEYS.lastSyncError, 'Respuesta inválida del servidor'); } catch (_) {}
-        if (manual) showToast('Respuesta inválida del servidor. Verificá la implementación de Apps Script.');
-        return;
-      }
-
-      if (resData.error === 'AUTH_NOT_CONFIGURED') {
-        try { localStorage.setItem(KEYS.lastSyncError, 'AUTH_NOT_CONFIGURED'); } catch (_) {}
-        if (manual) showToast('Editá SYNC_SECRET en script.google.com y publicá una Nueva versión.');
-        return;
-      }
-      if (resData.error === 'AUTH_INVALID') {
-        try { localStorage.setItem(KEYS.lastSyncError, 'AUTH_INVALID'); } catch (_) {}
-        if (manual) showToast('Clave Privada incorrecta (revisá mayúsculas o espacios).');
-        return;
-      }
-
-      if (resData.ok && resData.state) {
-        try { localStorage.removeItem(KEYS.lastSyncError); } catch (_) {}
-        mergeRemoteCloudState(resData.state);
-        if (shouldPush) clearCloudDirty();
-        try { localStorage.setItem(KEYS.lastSync, resData.syncedAt || new Date().toISOString()); } catch (_) {}
-        if (manual) {
-          const sheetsNote = resData.sheetsUpdated ? ` · ${resData.sheetsUpdated} fila(s) en Sheet` : '';
-          showToast(`Sincronizado PC ↔ iPhone${sheetsNote}`);
+      // 1) Plan oficial (constantes + versión)
+      try {
+        const verRes = await supaFetch('/rest/v1/plan_versions?select=version,constants&active=eq.true&order=created_at.desc&limit=1');
+        if (verRes.ok && Array.isArray(verRes.data) && verRes.data[0]) {
+          PLAN_VERSION = verRes.data[0].version || '';
+          try { localStorage.setItem('forma_plan_version_v1', PLAN_VERSION); } catch (_) {}
+          const c = verRes.data[0].constants || {};
+          if (Number(c.base_kcal)) PROTOCOL.baseKcal = Number(c.base_kcal);
+          if (Number(c.prot_g)) PROTOCOL.baseProtG = Number(c.prot_g);
+          if (Number(c.tdee_kcal)) PROTOCOL.tdeeKcal = Number(c.tdee_kcal);
+          if (Number(c.goal_weight_max_kg)) PROTOCOL.goalWeightKg = Number(c.goal_weight_max_kg);
+          if (Number(c.goal_waist_max_cm)) PROTOCOL.goalWaistCm = Number(c.goal_waist_max_cm);
         }
-      } else {
-        try { localStorage.setItem(KEYS.lastSyncError, String(resData.error || 'Versión Apps Script desactualizada')); } catch (_) {}
-        if (manual) showToast('Actualizá tu Apps Script con gym/apps_script_sync.gs (Nueva versión).');
+      } catch (_) {}
+
+      // 2) Push de fechas pendientes (body_logs)
+      const pendingDates = Object.keys(syncQueue);
+      for (const d of pendingDates) {
+        const e = logs[d];
+        if (!e) continue;
+        const body = {
+          date: d,
+          weight_kg: Number.isFinite(e.weightKg) ? e.weightKg : null,
+          waist_cm: Number.isFinite(e.waistCm) ? e.waistCm : null,
+          bodyfat_pct: Number.isFinite(e.bodyFatPct) ? e.bodyFatPct : null,
+          steps: Number(e.totalSteps) || null,
+          notes: e.note || null,
+          source: 'forma'
+        };
+        const up = await supaFetch('/rest/v1/body_logs?on_conflict=user_id,date', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=merge-duplicates' },
+          body: JSON.stringify(body)
+        });
+        if (!up.ok) throw new Error('push');
       }
+
+      // 3) Pull remoto (merge por updated_at)
+      const pull = await supaFetch('/rest/v1/body_logs?select=date,weight_kg,waist_cm,bodyfat_pct,steps,notes,updated_at&order=date.asc');
+      if (pull.ok && Array.isArray(pull.data)) {
+        for (const r of pull.data) {
+          const local = logs[r.date];
+          const remTs = r.updated_at ? toEpochMs(r.updated_at) : 0;
+          const localTs = local && local.updatedAt ? toEpochMs(local.updatedAt) : 0;
+          if (local && localTs >= remTs) continue;
+          logs[r.date] = Object.assign({}, local || {
+            date: r.date, items: [], totalSteps: 0, totalKcalGross: 0, totalKcalNet: 0, totalMinutes: 0, totalKm: 0
+          }, {
+            weightKg: r.weight_kg !== null && r.weight_kg !== undefined ? Number(r.weight_kg) : ((local && local.weightKg) || null),
+            waistCm: r.waist_cm !== null && r.waist_cm !== undefined ? Number(r.waist_cm) : ((local && local.waistCm) || null),
+            bodyFatPct: r.bodyfat_pct !== null && r.bodyfat_pct !== undefined ? Number(r.bodyfat_pct) : ((local && local.bodyFatPct) || null),
+            totalSteps: r.steps !== null && r.steps !== undefined ? Number(r.steps) : ((local && local.totalSteps) || 0),
+            note: r.notes || ((local && local.note) || ''),
+            updatedAt: r.updated_at || ((local && local.updatedAt) || new Date().toISOString())
+          });
+        }
+        writeJsonStorage(KEYS.logs, logs);
+      }
+
+      clearCloudDirty();
+      try { localStorage.removeItem(KEYS.lastSyncError); } catch (_) {}
+      try { localStorage.setItem(KEYS.lastSync, new Date().toISOString()); } catch (_) {}
+      loadDateIntoHomeForm(document.getElementById('hl-date').value || getTodayIso());
+      if (manual) showToast('Sincronizado con Forma Cloud');
     } catch (_) {
-      try { localStorage.setItem(KEYS.lastSyncError, 'Error de red o CORS'); } catch (_) {}
-      if (manual) showToast('No se pudo conectar con Apps Script. Revisá internet o la URL.');
+      try { localStorage.setItem(KEYS.lastSyncError, 'Error de red con Forma Cloud'); } catch (_) {}
+      if (manual) showToast('No se pudo sincronizar con Forma Cloud');
     } finally {
       syncBusy = false;
       renderHome();
       if (syncQueuedWhileBusy) {
         syncQueuedWhileBusy = false;
-        setTimeout(() => syncWithSheets(false), 200);
+        setTimeout(() => syncWithSupabase(false), 200);
       }
     }
   }
@@ -1578,41 +1608,6 @@
     renderFixedMenu();
   }
 
-  // ==================== PHOTO UI (LOCAL PREVIEW ONLY) ====================
-  function setupPhotoMockUI() {
-    const pickBtn = document.getElementById('btn-pick-meal-photo');
-    const clearBtn = document.getElementById('btn-clear-meal-photo');
-    const fileIn = document.getElementById('in-meal-photo');
-    const previewWrap = document.getElementById('meal-photo-preview-wrap');
-    const emptyText = document.getElementById('meal-photo-empty-text');
-    let currentObjUrl = null;
-
-    pickBtn.addEventListener('click', () => fileIn.click());
-    fileIn.addEventListener('change', () => {
-      const f = fileIn.files && fileIn.files[0];
-      if (!f) return;
-      if (currentObjUrl) URL.revokeObjectURL(currentObjUrl);
-      currentObjUrl = URL.createObjectURL(f);
-      previewWrap.innerHTML = '';
-      const img = document.createElement('img');
-      img.className = 'photo-preview-img';
-      img.alt = 'Vista previa de comida';
-      img.src = currentObjUrl;
-      previewWrap.appendChild(img);
-      emptyText.style.display = 'none';
-      clearBtn.style.display = 'inline-flex';
-      showToast('Foto cargada en vista previa (IA pendiente de conectar)');
-    });
-    clearBtn.addEventListener('click', () => {
-      if (currentObjUrl) URL.revokeObjectURL(currentObjUrl);
-      currentObjUrl = null;
-      fileIn.value = '';
-      previewWrap.innerHTML = '';
-      emptyText.style.display = 'block';
-      clearBtn.style.display = 'none';
-    });
-  }
-
   // ==================== SERVICE WORKER & CACHE RESET ====================
   async function clearCacheAndReload() {
     try {
@@ -1692,21 +1687,23 @@
     });
 
     // Export & Sync
-    document.getElementById('btn-sync-now').addEventListener('click', () => syncWithSheets(true));
+    document.getElementById('btn-sync-now').addEventListener('click', () => syncWithSupabase(true));
     document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
     document.getElementById('btn-export-json').addEventListener('click', exportJson);
 
     const syncSheet = document.getElementById('sync-sheet');
-    const tokenIn = document.getElementById('sync-token-input');
-    const toggleTokenBtn = document.getElementById('btn-toggle-sync-token');
-    toggleTokenBtn.addEventListener('click', () => {
-      const hidden = tokenIn.type === 'password';
-      tokenIn.type = hidden ? 'text' : 'password';
-      toggleTokenBtn.textContent = hidden ? 'Ocultar' : 'Ver';
+    const emailIn = document.getElementById('supa-email');
+    const passIn = document.getElementById('supa-password');
+    const togglePassBtn = document.getElementById('btn-supa-toggle-password');
+    togglePassBtn.addEventListener('click', () => {
+      const hidden = passIn.type === 'password';
+      passIn.type = hidden ? 'text' : 'password';
+      togglePassBtn.textContent = hidden ? 'Ocultar' : 'Ver';
     });
     document.getElementById('btn-open-sync-sheet').addEventListener('click', () => {
-      document.getElementById('sync-endpoint-input').value = getSyncUrl();
-      tokenIn.value = getSyncToken();
+      const s = getSupaSession();
+      if (s && s.email) emailIn.value = s.email;
+      passIn.value = '';
       updateSyncStatusUI();
       syncSheet.classList.add('is-open');
     });
@@ -1716,17 +1713,27 @@
     syncSheet.addEventListener('click', (e) => {
       if (e.target === syncSheet) syncSheet.classList.remove('is-open');
     });
-    document.getElementById('btn-sheet-save-url').addEventListener('click', () => {
-      setSyncUrl(document.getElementById('sync-endpoint-input').value);
-      setSyncToken(tokenIn.value);
-      updateSyncStatusUI();
-      showToast('Configuración de sync guardada');
+    document.getElementById('btn-supa-login').addEventListener('click', () => {
+      const email = emailIn.value.trim();
+      const password = passIn.value;
+      if (!email || !password) {
+        showToast('Ingresá mail y contraseña.');
+        return;
+      }
+      supaLogin(email, password).then((ok) => {
+        if (ok) syncSheet.classList.remove('is-open');
+      });
     });
-    document.getElementById('btn-sheet-sync-now').addEventListener('click', () => {
-      setSyncUrl(document.getElementById('sync-endpoint-input').value);
-      setSyncToken(tokenIn.value);
+    document.getElementById('btn-supa-sync-now').addEventListener('click', () => {
       updateSyncStatusUI();
-      syncWithSheets(true);
+      syncWithSupabase(true);
+    });
+    document.getElementById('btn-supa-logout').addEventListener('click', () => {
+      supaLogout();
+      emailIn.value = '';
+      passIn.value = '';
+      updateSyncStatusUI();
+      showToast('Sesión cerrada');
     });
     document.getElementById('btn-sheet-csv').addEventListener('click', exportCsv);
     document.getElementById('btn-sheet-copy').addEventListener('click', copySheetsRows);
@@ -1840,19 +1847,19 @@
       showToast(`Extra sumado (+${fmtInt.format(kcal)} kcal)`);
     });
 
-    setupPhotoMockUI();
+    
 
     // Online / Offline & cross-frame sync
     window.addEventListener('online', () => {
       updateSyncStatusUI();
-      if (getSyncToken()) syncWithSheets(false);
+      if (supaLoggedIn()) syncWithSupabase(false);
     });
     window.addEventListener('offline', updateSyncStatusUI);
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && navigator.onLine && getSyncToken()) {
+      if (document.visibilityState === 'visible' && navigator.onLine && supaLoggedIn()) {
         if (Date.now() - lastAutoPullMs > 15000) {
-          syncWithSheets(false);
+          syncWithSupabase(false);
         }
       }
     });
@@ -1889,8 +1896,8 @@
       switchTab(hashTab);
     }
 
-    if (navigator.onLine && getSyncToken()) {
-      setTimeout(() => syncWithSheets(false), 350);
+    if (navigator.onLine && supaLoggedIn()) {
+      setTimeout(() => syncWithSupabase(false), 350);
     }
   }
 

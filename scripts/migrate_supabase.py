@@ -315,7 +315,9 @@ def ensure_auth_user(secrets: dict) -> str:
     users = admin_json("GET", f"{url}/auth/v1/admin/users?per_page=100", secret).get("users", [])
     for u in users:
         if u.get("email") == email:
-            print(f"[auth] usuario existente: {u['id']}")
+            admin_json("PUT", f"{url}/auth/v1/admin/users/{u['id']}", secret,
+                       {"password": password, "email_confirm": True})
+            print(f"[auth] usuario existente: {u['id']} (password sincronizada con .secrets.json)")
             return u["id"]
     created = admin_json("POST", f"{url}/auth/v1/admin/users", secret, {
         "email": email, "password": password, "email_confirm": True,

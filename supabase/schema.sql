@@ -222,6 +222,25 @@ create policy "own_review_changes"   on public.review_changes   for all using (
 );
 
 -- ============================================================
+-- GRANTS — roles de la API (RLS protege filas; grants protegen tablas)
+-- ============================================================
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table
+  public.plan_versions,
+  public.routine_days,
+  public.routine_exercises,
+  public.sessions,
+  public.session_sets,
+  public.body_logs,
+  public.neat_logs,
+  public.meal_extras,
+  public.progress_photos,
+  public.weekly_reviews,
+  public.review_changes
+to authenticated;
+
+-- ============================================================
 -- STORAGE — bucket privado de fotos de progreso (por carpeta de usuario)
 -- ============================================================
 
