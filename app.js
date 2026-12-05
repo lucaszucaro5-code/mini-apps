@@ -40,7 +40,8 @@
 
   function supaLoggedIn() {
     const s = getSupaSession();
-    return !!(s && s.access_token && (!s.expires_at || Date.now() < s.expires_at));
+    // Con refresh_token alcanza: el primer supaFetch refresca antes de usar el access_token.
+    return !!(s && (s.access_token || s.refresh_token));
   }
 
   function supaLogout() {
@@ -49,7 +50,7 @@
 
   async function supaFetch(path, options = {}) {
     const s = getSupaSession();
-    if (s && s.access_token && s.refresh_token && s.expires_at && Date.now() >= s.expires_at) {
+    if (s && s.refresh_token && (!s.access_token || (s.expires_at && Date.now() >= s.expires_at))) {
       try {
         const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
           method: 'POST',
@@ -57,11 +58,13 @@
           body: JSON.stringify({ refresh_token: s.refresh_token })
         });
         const d = await r.json();
-        if (d.access_token) {
+        if (r.ok && d.access_token) {
           s.access_token = d.access_token;
           s.refresh_token = d.refresh_token || s.refresh_token;
           s.expires_at = Date.now() + ((d.expires_in || 3600) * 1000);
           try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(s)); } catch (_) {}
+        } else {
+          try { localStorage.removeItem(SUPA_SESSION_KEY); } catch (_) {}
         }
       } catch (_) {}
     }

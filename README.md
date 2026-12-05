@@ -2,11 +2,11 @@
 
 Aplicación unificada personal optimizada para **iPhone (iOS Safari / PWA standalone)** con diseño limpio estilo Apple HIG y funcionamiento **100% offline-first** mediante Service Worker y `localStorage`, desplegada en **GitHub Pages** (`https://lucaszucaro5-code.github.io/mini-apps/`).
 
-Ejecuta el protocolo **Sistema Maestro v7.1** a través de 4 pestañas en barra inferior fija:
-1. **Home** — Progreso hacia Hito 1 (`70,7 kg` | `84,5 cm` | `15% GC`), tendencia SVG, carga de registro diario, historial pre-sembrado desde el `21/09/2026`, sincronización híbrida en segundo plano con Google Sheets y descarga CSV/JSON.
-2. **Gym** — Tracker Torso/Pierna A-B v7.1 con reloj flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, Spotify PKCE/Embed y Google Keep.
+Ejecuta el protocolo **Sistema Maestro (versión vigente v8.0)** a través de 4 pestañas en barra inferior fija:
+1. **Home** — Progreso hacia Hito 1, tendencia SVG, carga de registro diario, historial desde el `21/09/2026`, sincronización con Forma Cloud (Supabase) y descarga CSV/JSON.
+2. **Gym** — Tracker Torso/Pierna A-B con reloj flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, revisión semanal con sobrecargas para aceptar/rechazar y exportación Google Keep.
 3. **NEAT** — Acumulador diario de pasos por actividad, velocidad promedio editable en calle (`3,0–7,5 km/h`) y MTB física en watts (`12–30 km/h`).
-4. **Meals** — Calculadora `Crudo ↔ Cocido` (Modo Papa/Unidad Testigo + biblioteca editable), reemplazos parciales (`Turrón ↔ Avena`, etc. + Matriz `v7.1`), extras de fin de semana con balance de déficit semanal, UI de captura por foto (preparada sin conexión Gemini aún) y referencia offline del plan fijo.
+4. **Meals** — Calculadora `Crudo ↔ Cocido` (Modo Papa/Unidad Testigo + biblioteca editable), reemplazos parciales (`Turrón ↔ Avena`, etc. + Matriz oficial), extras de fin de semana con balance de déficit semanal y referencia offline del plan fijo.
 
 Ubicación local oficial: `C:\dev\apps\mini-apps\`
 
@@ -24,7 +24,7 @@ mini-apps/
 ├── .impeccable/design.json     # Tokens estructurados
 ├── icons/                      # Íconos PNG (180/192/512) y SVG de Forma by Luxx
 ├── neat/                       # Módulo NEAT (embebido en tab NEAT + accesible en /neat/)
-├── gym/                        # Módulo Gym Tracker + puente Google Apps Script (apps_script_sync.gs)
+├── gym/                        # Módulo Gym Tracker (histórico: puente Apps Script en desuso)
 └── docs/archive/               # Respaldo histórico
 ```
 
