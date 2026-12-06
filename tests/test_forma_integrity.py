@@ -357,6 +357,404 @@ assert.ok(walk.kcalNet > 180 && walk.kcalNet < 260, `kcalNet calle inesperadas: 
         self.assertNotIn("btn-pick-meal-photo", shell, "La UI de foto no fue eliminada de index.html")
         self.assertNotIn("Analizar con Gemini IA", shell, "La UI de foto Gemini sigue en index.html")
 
+    def test_no_missing_dom_ids_or_css_tokens(self) -> None:
+        modules = [
+            ("root", "index.html", ["app.js"], ["styles.css"]),
+            ("gym", "gym/index.html", [], []),
+            ("neat", "neat/index.html", ["neat/app.js"], ["neat/styles.css"]),
+        ]
+        for label, html_rel, js_rels, css_rels in modules:
+            html = (REPO_ROOT / html_rel).read_text(encoding="utf-8")
+            html_ids = set(re.findall(r'\bid\s*=\s*["\']([^"\']+)["\']', html))
+            inline_js = "\n".join(re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html, re.I))
+            ext_js = "\n".join((REPO_ROOT / r).read_text(encoding="utf-8") for r in js_rels)
+            js = inline_js + "\n" + ext_js
+            dyn_ids = set(re.findall(r'\.id\s*=\s*["\']([^"\']+)["\']', js))
+            used_ids = sorted(set(re.findall(r'getElementById\(["\']([^"\']+)["\']\)', js)))
+            missing_ids = [i for i in used_ids if i not in html_ids and i not in dyn_ids]
+            self.assertEqual(missing_ids, [], f"IDs faltantes en {label}: {missing_ids}")
+
+            inline_css = "\n".join(re.findall(r"<style[^>]*>([\s\S]*?)</style>", html, re.I))
+            ext_css = "\n".join((REPO_ROOT / r).read_text(encoding="utf-8") for r in css_rels)
+            css = inline_css + "\n" + ext_css
+            def_vars = set(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", css))
+            used_vars = sorted(set(re.findall(r"var\((--[a-zA-Z0-9_-]+)", css)))
+            missing_vars = [v for v in used_vars if v not in def_vars]
+            self.assertEqual(missing_vars, [], f"Variables CSS faltantes en {label}: {missing_vars}")
+
+    def test_gym_runtime_boot_interactions_and_supabase_mapping(self) -> None:
+        gym_html_path = REPO_ROOT / "gym" / "index.html"
+        node_gym_runner = r"""
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const gymHtml = fs.readFileSync(process.argv[1], 'utf8');
+const scripts = [];
+const scriptRe = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+let sm;
+while ((sm = scriptRe.exec(gymHtml)) !== null) {
+  if (sm[1].trim()) scripts.push(sm[1]);
+}
+assert.ok(scripts.length >= 2, 'Se esperaban al menos 2 scripts inline en gym/index.html');
+const mainScript = scripts[scripts.length - 1];
+
+function makeHarness(seedStorage = {}) {
+  const store = { ...seedStorage };
+  const byId = new Map();
+
+  class ClassList {
+    constructor(el) { this.el = el; this._set = new Set(); }
+    _syncFromAttr(val) {
+      this._set = new Set(String(val || '').split(/\s+/).filter(Boolean));
+    }
+    _syncToAttr() {
+      this.el._attrs.class = [...this._set].join(' ');
+    }
+    add(...cls) { cls.forEach((c) => { if (c) this._set.add(c); }); this._syncToAttr(); }
+    remove(...cls) { cls.forEach((c) => this._set.delete(c)); this._syncToAttr(); }
+    toggle(c, force) {
+      if (force === undefined) {
+        if (this._set.has(c)) this._set.delete(c); else this._set.add(c);
+      } else if (force) {
+        this._set.add(c);
+      } else {
+        this._set.delete(c);
+      }
+      this._syncToAttr();
+      return this._set.has(c);
+    }
+    contains(c) { return this._set.has(c); }
+  }
+
+  class El {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.children = [];
+      this.parentNode = null;
+      this._attrs = {};
+      this.dataset = {};
+      this.style = {};
+      this._listeners = {};
+      this.classList = new ClassList(this);
+      this._text = '';
+      this.value = '';
+      this.selected = false;
+      this.files = [];
+      this.rows = 1;
+      this.type = '';
+      this.min = '';
+      this.step = '';
+      this.inputMode = '';
+      this.placeholder = '';
+      this.title = '';
+    }
+    get id() { return this._attrs.id || ''; }
+    set id(v) {
+      this._attrs.id = String(v);
+      byId.set(String(v), this);
+    }
+    get className() { return this._attrs.class || ''; }
+    set className(v) {
+      this._attrs.class = String(v || '');
+      this.classList._syncFromAttr(v);
+    }
+    get isConnected() {
+      let cur = this;
+      while (cur) {
+        if (cur === doc.body) return true;
+        cur = cur.parentNode;
+      }
+      return false;
+    }
+    get firstChild() { return this.children[0] || null; }
+    get textContent() {
+      if (!this.children.length) return this._text;
+      return this._text + this.children.map((c) => c.textContent).join('');
+    }
+    set textContent(v) {
+      this.children = [];
+      this._text = String(v ?? '');
+    }
+    get innerHTML() {
+      if (!this.children.length) return this._text;
+      return this.children.map((c) => `<${c.tagName.toLowerCase()} class="${c.className}">${c.innerHTML}</${c.tagName.toLowerCase()}>`).join('');
+    }
+    set innerHTML(v) {
+      this.children = [];
+      this._text = String(v ?? '');
+    }
+    setAttribute(k, v) {
+      this._attrs[k] = String(v);
+      if (k === 'id') byId.set(String(v), this);
+      if (k === 'class') this.classList._syncFromAttr(v);
+      if (k.startsWith('data-')) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        this.dataset[camel] = String(v);
+      }
+    }
+    getAttribute(k) { return this._attrs[k] ?? null; }
+    appendChild(child) {
+      if (child.parentNode) {
+        const idx = child.parentNode.children.indexOf(child);
+        if (idx >= 0) child.parentNode.children.splice(idx, 1);
+      }
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    }
+    insertBefore(child, ref) {
+      if (!ref) return this.appendChild(child);
+      if (child.parentNode) {
+        const idx = child.parentNode.children.indexOf(child);
+        if (idx >= 0) child.parentNode.children.splice(idx, 1);
+      }
+      const refIdx = this.children.indexOf(ref);
+      child.parentNode = this;
+      if (refIdx < 0) this.children.push(child);
+      else this.children.splice(refIdx, 0, child);
+      return child;
+    }
+    replaceWith(next) {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) {
+        next.parentNode = this.parentNode;
+        this.parentNode.children[idx] = next;
+        this.parentNode = null;
+      }
+    }
+    addEventListener(ev, fn) {
+      if (!this._listeners[ev]) this._listeners[ev] = [];
+      this._listeners[ev].push(fn);
+    }
+    dispatchEvent(evObj) {
+      const ev = typeof evObj === 'string' ? { type: evObj } : evObj;
+      const list = this._listeners[ev.type] || [];
+      for (const fn of list) fn.call(this, ev);
+    }
+    click() { this.dispatchEvent({ type: 'click', target: this }); }
+    blur() {}
+    querySelectorAll(sel) {
+      const res = [];
+      const walk = (n) => {
+        for (const ch of n.children) {
+          if (matchesSel(ch, sel)) res.push(ch);
+          walk(ch);
+        }
+      };
+      walk(this);
+      return res;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  }
+
+  function matchesSel(el, sel) {
+    if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+    if (sel.startsWith('#')) return el.id === sel.slice(1);
+    const mAttr = sel.match(/^\[([^\]]+)\]$/);
+    if (mAttr) return Object.prototype.hasOwnProperty.call(el._attrs, mAttr[1]);
+    return el.tagName.toLowerCase() === sel.toLowerCase();
+  }
+
+  const doc = {
+    body: new El('body'),
+    activeElement: null,
+    _listeners: {},
+    createElement: (tag) => new El(tag),
+    createTextNode: (t) => { const e = new El('#text'); e._text = String(t); return e; },
+    getElementById: (id) => byId.get(id) || null,
+    querySelector: (sel) => doc.body.querySelector(sel),
+    querySelectorAll: (sel) => doc.body.querySelectorAll(sel),
+    addEventListener: (ev, fn) => {
+      if (!doc._listeners[ev]) doc._listeners[ev] = [];
+      doc._listeners[ev].push(fn);
+    }
+  };
+
+  // Parse all elements with id/class/data-* from gym/index.html body
+  const bodyOpenIdx = gymHtml.search(/<body[^>]*>/i);
+  const bodyTagEnd = gymHtml.indexOf('>', bodyOpenIdx) + 1;
+  const lastScriptIdx = gymHtml.lastIndexOf('<script>');
+  assert.ok(bodyOpenIdx >= 0 && lastScriptIdx > bodyTagEnd, 'No se pudo extraer <body> de gym/index.html');
+  const bodyHtml = gymHtml.slice(bodyTagEnd, lastScriptIdx);
+  const tagRe = /<([a-z0-9]+)([^>]*)>/gi;
+  let tm;
+  while ((tm = tagRe.exec(bodyHtml)) !== null) {
+    const tag = tm[1].toLowerCase();
+    const attrs = tm[2];
+    if (tag === 'script' || tag === 'style') continue;
+    const el = new El(tag);
+    for (const am of attrs.matchAll(/([a-zA-Z0-9_-]+)\s*=\s*"([^"]*)"/g)) {
+      el.setAttribute(am[1], am[2]);
+    }
+    doc.body.appendChild(el);
+  }
+
+  const winListeners = {};
+  const intervalFns = [];
+  const sandbox = {
+    Math, Number, String, Array, Object, JSON, Date, Set, Map, RegExp, Error, Promise,
+    URLSearchParams, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN,
+    Intl,
+    console,
+    confirm: () => true,
+    setTimeout: (fn) => { return 1; },
+    clearTimeout: () => {},
+    setInterval: (fn) => { intervalFns.push(fn); return intervalFns.length; },
+    clearInterval: () => {},
+    localStorage: {
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; }
+    },
+    navigator: { onLine: false, clipboard: { writeText: async () => {} } },
+    location: { protocol: 'https:', origin: 'https://example.test', pathname: '/mini-apps/gym/', search: '' },
+    // Simulate window.history present in browsers to catch accidental fallback to global history
+    history: { length: 7, replaceState: () => {} },
+    document: doc,
+    window: null,
+    fetch: async () => ({ ok: false, status: 503, json: async () => ({}) }),
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    URL: { createObjectURL: () => 'blob:mock' }
+  };
+  sandbox.window = sandbox;
+  sandbox.addEventListener = (ev, fn) => {
+    if (!winListeners[ev]) winListeners[ev] = [];
+    winListeners[ev].push(fn);
+  };
+
+  vm.runInNewContext(mainScript, sandbox, { filename: 'gym-inline-runtime.js' });
+  return { sandbox, doc, store, intervalFns };
+}
+
+// --- Run 1: Clean boot + day switch + history empty-state + finish workout ---
+const r1 = makeHarness();
+assert.equal(r1.doc.getElementById('ex-list').children.length, 10, 'Torso A debe renderizar 10 ejercicios');
+assert.equal(r1.doc.getElementById('hist-tab-count').textContent, '0 reg.', 'Historial inicial debe ser 0 reg.');
+assert.match(r1.doc.getElementById('keep-preview').textContent, /LUNES — TORSO A/);
+
+const firstCard = r1.doc.getElementById('ex-list').children[0];
+const ghostBox = firstCard.querySelector('.ghost-box');
+assert.ok(ghostBox, 'Cada tarjeta debe tener .ghost-box');
+assert.ok(ghostBox.querySelector('.delta-pill'), '.delta-pill debe estar montado dentro de .ghost-box');
+
+const dayTabs = r1.doc.querySelectorAll('.day-tab');
+const piernaATab = dayTabs.find((t) => t.dataset.day === 'pierna_a');
+const histTab = dayTabs.find((t) => t.dataset.day === 'history');
+const torsoATab = dayTabs.find((t) => t.dataset.day === 'torso_a');
+assert.ok(piernaATab && histTab && torsoATab);
+
+piernaATab.click();
+assert.equal(r1.doc.getElementById('day-title').textContent, 'Martes — Pierna A + Abdomen 1');
+assert.equal(r1.doc.getElementById('ex-list').children.length, 9, 'Pierna A debe renderizar 9 ejercicios');
+
+// Clicking history twice must NOT duplicate empty-state
+histTab.click();
+histTab.click();
+assert.equal(r1.doc.getElementById('history-list').children.length, 1, 'Historial vacío no debe duplicarse');
+
+// Back to Torso A, check first set and finish workout
+torsoATab.click();
+const firstCheck = r1.doc.getElementById('ex-list').children[0].querySelector('.set-check');
+assert.ok(firstCheck, 'Debe existir .set-check');
+firstCheck.click();
+r1.doc.getElementById('finish-workout-btn').click();
+const savedHist = JSON.parse(r1.store['sm_gym_history_v1'] || '[]');
+assert.equal(savedHist.length, 1, 'Debe guardar 1 sesión en sm_gym_history_v1');
+assert.equal(r1.doc.getElementById('hist-tab-count').textContent, '1 reg.');
+
+// Tick interval must not throw
+for (const fn of r1.intervalFns) fn();
+
+// --- Run 2: Preloaded Supabase v8 plan cache + reset day ---
+const planCache = {
+  version: 'v8.0',
+  updatedAt: '2026-12-06T00:00:00Z',
+  constants: null,
+  days: {
+    torso_a: [
+      {
+        order_key: '1',
+        name: 'Press Inclinado con Mancuernas (30°)',
+        sets_expr: '3 x 8 parejo (8-8-8) (RIR 1-2)',
+        target_sets: 3,
+        target_reps_min: 8,
+        target_reps_max: 8,
+        rir: '1-2',
+        target_weight_expr: '22,5 kg c/u (+2,5 kg/manc. vs S7: 3x10 con 20 kg)',
+        target_weight_kg: 22.5,
+        weight_mode: 'dumbbell',
+        notes: 'Pauta técnica test'
+      }
+    ],
+    torso_b: [
+      {
+        order_key: '1',
+        name: 'Press Inclinado en Multipower (30°)',
+        sets_expr: '3 x 8 parejo (8-8-8) (RIR 1-2)',
+        target_sets: 3,
+        target_reps_min: 8,
+        target_reps_max: 8,
+        rir: '1-2',
+        target_weight_expr: '45 kg en discos',
+        target_weight_kg: 45,
+        weight_mode: 'plate',
+        notes: 'Puesto #1'
+      }
+    ],
+    pierna_a: [
+      {
+        order_key: '2',
+        name: 'Step Down en Cajón / Step',
+        sets_expr: '3 x 13-14 parejo / pierna (RIR 1-2)',
+        target_sets: 3,
+        target_reps_min: null,
+        target_reps_max: null,
+        rir: '1-2',
+        target_weight_expr: 'Peso corporal (+1 a +2 reps/pierna vs S7: 3x12)',
+        target_weight_kg: 1,
+        weight_mode: 'bodyweight',
+        notes: 'Progresión limpia sin peso'
+      }
+    ],
+    pierna_b: []
+  }
+};
+const r2 = makeHarness({ forma_plan_cache_v3: JSON.stringify(planCache) });
+r2.doc.getElementById('reset-day-btn').click();
+const stAfterReset = JSON.parse(r2.store['sm_gym_state_v1']);
+const press = stAfterReset.days.torso_a[0];
+assert.equal(press.weightMode, 'per_side', 'dumbbell debe mapearse a per_side');
+assert.equal(press.weight, 22.5);
+assert.equal(press.cue, 'Pauta técnica test');
+assert.equal(press.notes, '', 'row.notes de Supabase es cue técnica, no nota de sesión');
+
+r2.doc.querySelectorAll('.day-tab').find((t) => t.dataset.day === 'torso_b').click();
+r2.doc.getElementById('reset-day-btn').click();
+const multi = JSON.parse(r2.store['sm_gym_state_v1']).days.torso_b[0];
+assert.equal(multi.weightMode, 'total', 'plate debe mapearse a total');
+assert.equal(multi.weight, 45);
+
+r2.doc.querySelectorAll('.day-tab').find((t) => t.dataset.day === 'pierna_a').click();
+r2.doc.getElementById('reset-day-btn').click();
+const stepDown = JSON.parse(r2.store['sm_gym_state_v1']).days.pierna_a[0];
+assert.equal(stepDown.weightMode, 'bodyweight');
+assert.equal(stepDown.weight, 0, 'bodyweight no debe sumar +1 kg por (+1 rep vs S7)');
+assert.equal(stepDown.repMin, 13);
+assert.equal(stepDown.repMax, 14);
+assert.equal(stepDown.sets[0].reps, 14);
+"""
+        proc = subprocess.run(
+            ["node", "-e", node_gym_runner, str(gym_html_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, f"Fallo en runtime de Gym:\n{proc.stderr}")
+
 
 if __name__ == "__main__":
     unittest.main()

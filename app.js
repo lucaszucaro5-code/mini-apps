@@ -418,6 +418,7 @@
   function switchTab(tab) {
     if (!['home', 'gym', 'neat', 'meals'].includes(tab)) return;
     activeTab = tab;
+    document.body.classList.toggle('is-frame-tab', tab === 'gym' || tab === 'neat');
 
     document.querySelectorAll('.tabbar-item').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.tab === tab);
@@ -481,7 +482,7 @@
     let timerRunning = false;
 
     if (gymState && gymState.days) {
-      timerRunning = !!(gymState.workoutTimer && gymState.workoutTimer.running);
+      timerRunning = !!(gymState.workoutTimer && (gymState.workoutTimer.status === 'running' || gymState.workoutTimer.running));
       if (scheduled.key === 'rest' && gymState.activeDay && gymState.days[gymState.activeDay]) {
         const list = gymState.days[gymState.activeDay];
         const anyDone = list.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
@@ -638,6 +639,8 @@
       : 'Plan estricto · Balanza lista';
 
     const gymInfo = getTodayGymSummary();
+    const gymNameEl = document.getElementById('tile-gym-name');
+    if (gymNameEl) gymNameEl.textContent = `Gym · Sem ${weekNum}`;
     document.getElementById('tile-gym-val').textContent = gymInfo.title;
     document.getElementById('tile-gym-sub').textContent = gymInfo.totalSets > 0
       ? `${gymInfo.doneSets}/${gymInfo.totalSets} series${gymInfo.timerRunning ? ' · En vivo' : ''}`
@@ -979,7 +982,7 @@
     }
     if (remoteState.gymState && remoteState.gymState.data) {
       const localGym = readJsonStorage(KEYS.gymState, null);
-      const timerActive = !!(localGym && localGym.workoutTimer && localGym.workoutTimer.running);
+      const timerActive = !!(localGym && localGym.workoutTimer && (localGym.workoutTimer.status === 'running' || localGym.workoutTimer.running));
       if (!timerActive && toEpochMs(remoteState.gymState.updatedAt) > toEpochMs(metaTs.gymState)) {
         writeJsonStorage(KEYS.gymState, remoteState.gymState.data);
         metaTs.gymState = remoteState.gymState.updatedAt;
@@ -1129,6 +1132,7 @@
       try { localStorage.removeItem(KEYS.lastSyncError); } catch (_) {}
       try { localStorage.setItem(KEYS.lastSync, new Date().toISOString()); } catch (_) {}
       loadDateIntoHomeForm(document.getElementById('hl-date').value || getTodayIso());
+      notifyOtherModules('forma-cloud-synced');
       if (manual) showToast('Sincronizado con Forma Cloud');
     } catch (_) {
       try { localStorage.setItem(KEYS.lastSyncError, 'Error de red con Forma Cloud'); } catch (_) {}
@@ -1720,6 +1724,7 @@
       emailIn.value = '';
       passIn.value = '';
       updateSyncStatusUI();
+      notifyOtherModules('forma-cloud-synced');
       showToast('Sesión cerrada');
     });
     document.getElementById('btn-sheet-csv').addEventListener('click', exportCsv);

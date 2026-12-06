@@ -38,7 +38,8 @@
       --r-full: 999px;
       --btn-primary: #0066CC;
       --on-primary: #ffffff;
-      --on-positive: #000000;
+      --btn-positive: #147A30;
+      --on-positive: #ffffff;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -60,9 +61,10 @@
         --error-container: rgba(255, 69, 58, 0.18);
         --border: rgba(255, 255, 255, 0.14);
         --shadow: none;
-        --btn-primary: #0A84FF;
-        --on-primary: #000000;
-        --on-positive: #000000;
+        --btn-primary: #0062CC;
+        --on-primary: #ffffff;
+        --btn-positive: #187F38;
+        --on-positive: #ffffff;
       }
     }
     body.is-embedded {
@@ -278,6 +280,11 @@
       color: var(--on-primary);
       border-color: transparent;
       box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
+    }
+    .hud-btn.positive {
+      background: var(--btn-positive);
+      color: var(--on-positive);
+      border-color: transparent;
     }
     .hud-stats {
       display: flex;
@@ -806,7 +813,7 @@
       flex-shrink: 0;
     }
     .set-row.done .set-check {
-      background: var(--positive);
+      background: var(--btn-positive);
       color: var(--on-positive);
       border-color: transparent;
     }
@@ -822,7 +829,7 @@
       font-weight: 800;
     }
     .set-check.uni.checked {
-      background: var(--positive);
+      background: var(--btn-positive);
       color: var(--on-positive);
       border-color: transparent;
     }
@@ -952,9 +959,14 @@
       border-color: transparent;
     }
     .big-btn.positive {
-      background: var(--positive);
+      background: var(--btn-positive);
       color: var(--on-positive);
       border-color: transparent;
+    }
+    .add-ex-row .big-btn,
+    .export-btns .big-btn {
+      font-size: 13px;
+      padding: 11px 10px;
     }
 
     /* Export Card */
@@ -1226,6 +1238,40 @@
     .toast.show {
       display: block;
     }
+
+    /* Weekly Review Banner */
+    .review-card {
+      background: var(--surface-bright);
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .review-title {
+      font-size: 14px;
+      font-weight: 750;
+      margin-bottom: 6px;
+      color: var(--primary);
+    }
+    .review-analysis {
+      font-size: 12.5px;
+      color: var(--on-surface-variant);
+      margin: 0 0 8px;
+      line-height: 1.4;
+    }
+    .review-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 7px 0;
+      border-top: 0.5px solid var(--border);
+    }
+    .review-text {
+      flex: 1;
+      min-width: 140px;
+      font-size: 12.5px;
+    }
   </style>
 </head>
 <body>
@@ -1270,15 +1316,6 @@
       </div>
     </section>
 
-
-    <style>
-      .review-card { background: var(--surface); border: 1px solid var(--primary); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-      .review-title { font-size: 14px; font-weight: 750; margin-bottom: 6px; color: var(--primary); }
-      .review-analysis { font-size: 12.5px; color: var(--on-surface-variant); margin: 0 0 8px; line-height: 1.4; }
-      .review-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 0; border-top: 0.5px solid var(--separator); }
-      .review-text { flex: 1; min-width: 140px; font-size: 12.5px; }
-    </style>
-
     <!-- Day Tabs -->
     <nav class="day-tabs" aria-label="Días de entrenamiento">
       <button class="day-tab active" data-day="torso_a" type="button">
@@ -1311,7 +1348,7 @@
           <p id="day-subtitle">Sistema Maestro · Blindaje C1-C3 activo</p>
         </div>
         <div class="day-actions">
-          <button class="hud-btn" id="open-sync-btn" type="button" title="Sincronizar con Sistema Maestro (Google Sheets)">🔄 Sync</button>
+          <button class="hud-btn" id="open-sync-btn" type="button" title="Sincronizar con Forma Cloud">🔄 Sync</button>
           <button class="hud-btn" id="reset-day-btn" type="button" title="Restaurar rutina base del día">↺ Base</button>
         </div>
       </div>
@@ -1340,7 +1377,7 @@
         <pre class="keep-preview" id="keep-preview"></pre>
         <div class="export-btns">
           <button class="big-btn primary" id="copy-keep-btn" type="button">📋 Copiar para Keep</button>
-          <button class="big-btn" id="copy-audit-btn" type="button">🤖 Auditoría 19:00 hs</button>
+          <button class="big-btn" id="copy-audit-btn" type="button">🤖 Auditoría 19 hs</button>
           <button class="big-btn positive full" id="finish-workout-btn" type="button">💾 Finalizar y Guardar Sesión en Historial</button>
         </div>
       </section>
@@ -2224,7 +2261,78 @@
       }
       let syncCfg = loadSyncCfg();
 
+      const SUPABASE_URL = 'https://eklxzvtujvisvjtblohf.supabase.co';
+      const SUPABASE_PUB = 'sb_publishable_03Yk50XAz5ydyK5aBjwTSA_w5xtzSMP';
+      const SUPA_SESSION_KEY = 'forma_supabase_session_v1';
+      const PLAN_CACHE_KEY = 'forma_plan_cache_v3';
+
+      let PLAN = (function () {
+        try { return JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || 'null'); } catch (_) { return null; }
+      })();
+      if (!PLAN) PLAN = { version: '', updatedAt: '', constants: null, days: {} };
+
+      function normalizeWeightMode(mode, fallback = 'total') {
+        const m = String(mode || '').trim().toLowerCase();
+        if (m === 'dumbbell' || m === 'per_side') return 'per_side';
+        if (m === 'plate' || m === 'total') return 'total';
+        if (m === 'bodyweight' || m === 'ankle') return m;
+        return fallback;
+      }
+
+      function parsePlanRepsFromExpr(expr) {
+        const s = String(expr || '');
+        const paren = s.match(/\(([\d]+(?:\s*[-/]\s*[\d]+)*)\)/);
+        if (paren) {
+          const nums = paren[1].match(/\d+/g);
+          if (nums && nums.length) {
+            const vals = nums.map(Number).filter((n) => !isNaN(n));
+            if (vals.length) return { min: Math.min(...vals), max: Math.max(...vals) };
+          }
+        }
+        const range = s.match(/x\s*(\d+)(?:\s*-\s*(\d+))?/i);
+        if (range) {
+          const a = Number(range[1]);
+          const b = range[2] !== undefined ? Number(range[2]) : a;
+          if (!isNaN(a) && !isNaN(b)) return { min: Math.min(a, b), max: Math.max(a, b) };
+        }
+        return null;
+      }
+
+      function extractPlanWeight(row, fallbackWeight, resolvedMode) {
+        if (resolvedMode === 'bodyweight') {
+          const expr = String(row.target_weight_expr || '').toLowerCase();
+          if (!expr || expr.includes('peso corporal') || expr.includes('corporal')) return 0;
+        }
+        if (row.target_weight_kg !== null && row.target_weight_kg !== undefined) {
+          const n = Number(row.target_weight_kg);
+          if (!isNaN(n)) return n;
+        }
+        return fallbackWeight;
+      }
+
+      function detectVariantIdxFromRow(cat, row) {
+        if (!cat || !Array.isArray(cat.variants) || !cat.variants.length) return 0;
+        const nName = normalizeTxt(row.name || '');
+        const nExpr = normalizeTxt(row.target_weight_expr || '');
+        if (cat.id === 'hiperextensiones' && (nName.includes('pos. 7') || nName.includes('posicion 7') || nExpr.includes('pos. 7'))) {
+          const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('posicion 7'));
+          if (idx >= 0) return idx;
+        }
+        if (cat.id === 'triceps_polea_alta' && (nName.includes('barra plana') || nExpr.includes('barra plana'))) {
+          const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('barra plana'));
+          if (idx >= 0) return idx;
+        }
+        if (cat.id === 'elev_laterales_polea' && nName.includes('cadera')) {
+          const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('cadera'));
+          if (idx >= 0) return idx;
+        }
+        return 0;
+      }
+
       function buildDefaultDay(dayId) {
+        if (PLAN && PLAN.days && Array.isArray(PLAN.days[dayId]) && PLAN.days[dayId].length) {
+          return PLAN.days[dayId].map(mapSupabaseExercise);
+        }
         if (syncCfg && syncCfg.cachedDays && Array.isArray(syncCfg.cachedDays[dayId]) && syncCfg.cachedDays[dayId].length) {
           return syncCfg.cachedDays[dayId].map((item) => JSON.parse(JSON.stringify(item)));
         }
@@ -2338,6 +2446,9 @@
         } catch (_) {}
       }
 
+      let state = loadState();
+      let history = loadHistory();
+
       // ============================================================
       // 3. HELPERS (FORMAT, OVERLOAD DELTA, HISTORY GHOST)
       // ============================================================
@@ -2427,9 +2538,11 @@
             }
 
             if (!bestSource) {
-              const planEx = planBaselineFor(ex);
-              if (planEx && planEx.weight !== undefined && planEx.weight !== null) {
-                bestSource = { weight: planEx.weight, weightMode: planEx.weightMode };
+              const planEx = planBaselineFor(ex, dk);
+              if (planEx && (planEx.target_weight_kg !== null && planEx.target_weight_kg !== undefined || planEx.weight_mode === 'bodyweight')) {
+                const resolvedMode = normalizeWeightMode(planEx.weight_mode, ex.weightMode);
+                const resolvedWeight = extractPlanWeight(planEx, ex.weight, resolvedMode);
+                bestSource = { weight: resolvedWeight, weightMode: resolvedMode };
               }
             }
 
@@ -3042,6 +3155,7 @@
           ? '📌 Plan oficial: ' + (planEx.sets_expr || '') + (planEx.target_weight_expr ? ' · ' + planEx.target_weight_expr : '')
           : ('📌 Referencia: ' + (ex.refS7 || 'Base Sistema Maestro'));
         deltaRow.appendChild(deltaSpan);
+        ghostBox.appendChild(deltaRow);
         card.appendChild(ghostBox);
 
         // Weight + Mode Control (skip big weight control for Chin Tuck unless user changes mode)
@@ -3603,6 +3717,7 @@
 
       function renderHistoryView() {
         const listEl = document.getElementById('history-list');
+        listEl.textContent = '';
         if (!history.length) {
           const empty = document.createElement('div');
           empty.className = 'history-card empty-state';
@@ -3625,7 +3740,6 @@
           listEl.appendChild(empty);
           return;
         }
-        listEl.innerHTML = '';
         history.forEach((item, idx) => {
           const card = document.createElement('div');
           card.className = 'history-card';
@@ -3892,11 +4006,6 @@
       // ============================================================
       // 13. FORMA CLOUD (SUPABASE) — PLAN OFICIAL + REVISIÓN SEMANAL + SESIONES
       // ============================================================
-      const SUPABASE_URL = 'https://eklxzvtujvisvjtblohf.supabase.co';
-      const SUPABASE_PUB = 'sb_publishable_03Yk50XAz5ydyK5aBjwTSA_w5xtzSMP';
-      const SUPA_SESSION_KEY = 'forma_supabase_session_v1';
-      const PLAN_CACHE_KEY = 'forma_plan_cache_v3';
-
       function getSupaSession() {
         try { return JSON.parse(localStorage.getItem(SUPA_SESSION_KEY) || 'null'); } catch (_) { return null; }
       }
@@ -3940,18 +4049,26 @@
       }
 
       // --- PLAN (estructura oficial, independiente de la sesión real) ---
-      let PLAN = (function () {
-        try { return JSON.parse(localStorage.getItem(PLAN_CACHE_KEY) || 'null'); } catch (_) { return null; }
-      })();
-      if (!PLAN) PLAN = { version: '', updatedAt: '', constants: null, days: {} };
-
       function planVersionLabel() {
         return (PLAN && PLAN.version) ? PLAN.version : '';
       }
 
+      function compareOrderKeys(a, b) {
+        const pa = String(a || '').match(/^(\d+)(.*)$/);
+        const pb = String(b || '').match(/^(\d+)(.*)$/);
+        if (pa && pb) {
+          const na = Number(pa[1]);
+          const nb = Number(pb[1]);
+          if (na !== nb) return na - nb;
+          return pa[2].localeCompare(pb[2]);
+        }
+        return String(a || '').localeCompare(String(b || ''));
+      }
+
       function mapSupabaseExercise(row) {
         const cat = matchCatalogForSheetRow(row.name || '');
-        const base = cat ? createExerciseInstance({ order: row.order_key, catId: cat.id }) : {
+        const variantIdx = detectVariantIdxFromRow(cat, row);
+        const base = cat ? createExerciseInstance({ order: row.order_key, catId: cat.id, variantIdx }) : {
           uid: 'sp_' + Math.random().toString(36).slice(2, 8),
           catId: '__plan__',
           order: row.order_key || '•',
@@ -3978,36 +4095,36 @@
         base.order = row.order_key || base.order;
         base.name = row.name || base.name;
         base.rir = row.rir || base.rir;
-        base.notes = row.notes || base.notes;
+        if (row.notes) base.cue = row.notes;
         base.refS7 = row.target_weight_expr || base.refS7;
-        const wNum = row.target_weight_kg !== null && row.target_weight_kg !== undefined ? Number(row.target_weight_kg) : NaN;
-        if (!isNaN(wNum)) {
-          base.weight = wNum;
-          if (row.weight_mode) base.weightMode = row.weight_mode;
-        } else if (row.weight_mode === 'bodyweight') {
-          base.weight = 0;
-          base.weightMode = 'bodyweight';
-        } else if (row.weight_mode) {
-          base.weightMode = row.weight_mode;
+        base.weightMode = normalizeWeightMode(row.weight_mode, base.weightMode);
+        base.weight = extractPlanWeight(row, base.weight, base.weightMode);
+
+        const parsedReps = parsePlanRepsFromExpr(row.sets_expr);
+        const rMin = row.target_reps_min !== null && row.target_reps_min !== undefined ? Number(row.target_reps_min) : (parsedReps ? parsedReps.min : null);
+        const rMax = row.target_reps_max !== null && row.target_reps_max !== undefined ? Number(row.target_reps_max) : (parsedReps ? parsedReps.max : null);
+        if (rMin !== null && rMax !== null && !isNaN(rMin) && !isNaN(rMax)) {
+          base.repMin = rMin;
+          base.repMax = rMax;
         }
-        const rMin = row.target_reps_min !== null && row.target_reps_min !== undefined ? Number(row.target_reps_min) : null;
-        const rMax = row.target_reps_max !== null && row.target_reps_max !== undefined ? Number(row.target_reps_max) : null;
-        if (rMin !== null && rMax !== null && !isNaN(rMin) && !isNaN(rMax)) { base.repMin = rMin; base.repMax = rMax; }
+        const defaultRep = (rMax !== null && !isNaN(rMax)) ? rMax : (base.repMax || 10);
         const nSets = row.target_sets ? Number(row.target_sets) : null;
         if (nSets && !isNaN(nSets)) {
-          base.sets = Array.from({ length: nSets }, () => ({ reps: (rMax && !isNaN(rMax)) ? rMax : 10, weight: base.weight, done: false, doneL: false, doneR: false }));
+          base.sets = Array.from({ length: nSets }, () => ({ reps: defaultRep, weight: base.weight, done: false, doneL: false, doneR: false }));
         } else {
           base.sets.forEach((s) => { s.weight = base.weight; });
         }
         return base;
       }
 
-      function planBaselineFor(ex) {
-        const list = (PLAN && PLAN.days && PLAN.days[state.activeDay]) || [];
-        return list.find((p) =>
-          p.catId === ex.catId ||
-          (p.name && ex.name && normalizeTxt(p.name) === normalizeTxt(ex.name))
-        ) || null;
+      function planBaselineFor(ex, dayKey = state.activeDay) {
+        const list = (PLAN && PLAN.days && PLAN.days[dayKey]) || [];
+        return list.find((p) => {
+          if (p.catId && p.catId === ex.catId) return true;
+          if (p.name && ex.name && normalizeTxt(p.name) === normalizeTxt(ex.name)) return true;
+          const cat = matchCatalogForSheetRow(p.name || '');
+          return !!(cat && cat.id === ex.catId);
+        }) || null;
       }
 
       async function fetchPlanFromSupabase() {
@@ -4026,6 +4143,7 @@
           if (!byDay[dk]) byDay[dk] = [];
           byDay[dk].push(row);
         }
+        Object.keys(byDay).forEach((dk) => byDay[dk].sort((a, b) => compareOrderKeys(a.order_key, b.order_key)));
         PLAN.version = verRow ? verRow.version : (PLAN.version || '');
         PLAN.constants = verRow ? verRow.constants : (PLAN.constants || null);
         PLAN.days = byDay;
@@ -4044,10 +4162,20 @@
           const current = (state.days && state.days[dk]) || [];
           const anyDone = current.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
           if (anyDone) return; // nunca pisar una sesión en curso
-          const prevNotes = {};
-          current.forEach((ex) => { if (ex.notes && ex.notes.trim()) prevNotes[ex.catId] = ex.notes; });
+          const prevNotesByKey = {};
+          const prevNotesByCat = {};
+          current.forEach((ex) => {
+            if (ex.notes && ex.notes.trim()) {
+              prevNotesByKey[`${ex.order}::${ex.catId}`] = ex.notes;
+              if (!prevNotesByCat[ex.catId]) prevNotesByCat[ex.catId] = ex.notes;
+            }
+          });
           const next = planRows.map(mapSupabaseExercise);
-          next.forEach((ex) => { if (prevNotes[ex.catId]) ex.notes = prevNotes[ex.catId]; });
+          next.forEach((ex) => {
+            const k = `${ex.order}::${ex.catId}`;
+            if (prevNotesByKey[k]) ex.notes = prevNotesByKey[k];
+            else if (prevNotesByCat[ex.catId]) ex.notes = prevNotesByCat[ex.catId];
+          });
           state.days[dk] = next;
           changed = true;
         });
@@ -4124,12 +4252,18 @@
         if (decision === 'accepted') {
           await applyReviewChangeToPlan(ch);
         }
-        const still = await supaFetch('/rest/v1/review_changes?select=id&review_id=eq.' + encodeURIComponent(review.id) + '&status=eq.proposed');
-        if (still.ok && Array.isArray(still.data) && still.data.length === 0) {
-          await supaFetch('/rest/v1/weekly_reviews?id=eq.' + encodeURIComponent(review.id), {
-            method: 'PATCH',
-            body: JSON.stringify({ status: decision === 'accepted' ? 'accepted' : 'rejected' })
-          });
+        const allChanges = await supaFetch('/rest/v1/review_changes?select=status&review_id=eq.' + encodeURIComponent(review.id));
+        if (allChanges.ok && Array.isArray(allChanges.data)) {
+          const hasProposed = allChanges.data.some((c) => c.status === 'proposed');
+          if (!hasProposed && allChanges.data.length) {
+            const hasAccepted = allChanges.data.some((c) => c.status === 'accepted');
+            const hasRejected = allChanges.data.some((c) => c.status === 'rejected');
+            const finalStatus = hasAccepted && hasRejected ? 'partial' : (hasAccepted ? 'accepted' : 'rejected');
+            await supaFetch('/rest/v1/weekly_reviews?id=eq.' + encodeURIComponent(review.id), {
+              method: 'PATCH',
+              body: JSON.stringify({ status: finalStatus })
+            });
+          }
         }
         showToast(decision === 'accepted' ? '✅ Sobre carga aceptada — plan actualizado' : 'Cambio rechazado');
         fetchPlanFromSupabase().then(() => { applyPlanToState(); fetchWeeklyReviews(); });
@@ -4251,8 +4385,14 @@
 
       window.addEventListener('message', (e) => {
         if (e.origin !== location.origin || !e.data || e.data.type !== 'forma-cloud-synced') return;
+        updateSyncStatusUI();
         history = loadHistory();
         updateHistoryCount();
+        if (supaLoggedIn() && navigator.onLine) {
+          fetchPlanFromSupabase().then((ok) => { if (ok) applyPlanToState(); });
+          fetchWeeklyReviews();
+          flushSessionQueue();
+        }
         if (isFormFieldFocused()) {
           pendingViewRender = true;
           return;

@@ -212,6 +212,16 @@ select {
   min-height: 520px;
 }
 
+body.is-frame-tab {
+  overflow: hidden;
+  height: 100dvh;
+}
+
+body.is-frame-tab .forma-views {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
 .view-inner {
   max-width: 680px;
   margin: 0 auto;
