@@ -55,4 +55,4 @@
 ## Signature Component Patterns
 - **`UISegmentedControl` Web:** Fondo `--surface-2`, pill activo `--surface` con sombra sutil `0 1px 3px rgba(0,0,0,0.12)`.
 - **Tarjeta Resultado de Balanza (`Meals`):** Cifra protagonista en `32px–36px` tabular (`Pesá X g`), explicación directa debajo (`Descontás Y g · Factor Z`).
-- **Barra de Progreso Hito 1 (`Home`):** Barra limpia de trayectoria desde `76,5 kg` hasta `70,7 kg` con marcadores reales y sparkline/curva SVG minimalista.
+- **Barra de Progreso Hito 1 (`Home`):** Barra limpia de trayectoria desde el peso inicial hasta el objetivo, con marcadores reales y sparkline/curva SVG minimalista.

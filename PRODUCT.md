@@ -12,7 +12,7 @@ Static HTML/CSS/JS modular PWA (GitHub Pages, 100% offline-first vía Service Wo
 
 ## Users
 
-- **Usuario principal:** Lucas Zúcaro (Pergamino, Buenos Aires, Argentina — `GMT-3`), en ejecución diaria de su plan propio de recomposición corporal (**Protocolo Sistema Maestro v8.0 vigente**, objetivo Hito 1: `69,90–70,70 kg` | `81,2–83,5 cm` cintura | `15% GC`).
+- **Usuario principal:** Lucas (Argentina — `GMT-3`), en ejecución diaria de su plan propio de recomposición corporal (**Protocolo Sistema Maestro v8.0 vigente**), con objetivos de peso, cintura y grasa definidos en su plan privado.
 - **Contexto de uso:** Smartphone iPhone (iOS Safari instalado en pantalla de inicio como PWA standalone), en cocina (balanza en mano pesando alimentos crudos/cocidos), gimnasio (SportClub con conectividad variable), calle/cinta/bici y escritorio.
 
 ## Product Purpose
@@ -46,8 +46,7 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 
 ## Evidence on Hand
 
-- Planilla fuente `Sistema Maestro v8.0` (`1DbFJJhYWpgYAKJ4xctThFB8fLhl_pbRGzl6XSia36NI`; `v7.1` queda como histórico):
-  - `Pesajes, Medidas y Proyección`: 35 registros diarios desde `2026-09-21` (`76,5 kg`) hasta `2026-11-20` (`72,3 kg`).
+- Planilla fuente `Sistema Maestro v8.0` (histórico: `v7.1`), con historial real de pesajes y medidas desde `2026-09-21`.
   - `Alimentación y Equivalencias`: Presupuesto congelado `2.316 kcal`, bloques horarios y matriz de equivalencias isocalóricas.
   - `Rutina Gym, Postura y Cardio`: Protocolo Torso/Pierna A-B (v8.0).
 - Puente histórico Google Apps Script archivado en `C:\dev\apps\mini-apps\docs\archive\apps_script_sync.gs` (en desuso; reemplazado por Supabase).
