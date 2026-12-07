@@ -1863,10 +1863,13 @@
 
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || !e.data) return;
-      if (e.data.type === 'forma-logs-updated' || e.data.type === 'forma-gym-updated') {
+      if (e.data.type === 'forma-logs-updated') {
         loadAppData();
         renderHome();
         scheduleCloudPush(e.data.date || null);
+      } else if (e.data.type === 'forma-gym-updated') {
+        loadAppData();
+        renderHome();
       }
     });
   }

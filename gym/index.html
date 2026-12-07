@@ -406,10 +406,7 @@
 
     /* Exercise Card */
     .ex-card {
-      transition: box-shadow 0.18s ease, transform 0.1s ease;
-    }
-    .ex-card:active {
-      transform: scale(0.995);
+      transition: box-shadow 0.18s ease;
     }
     .ex-list {
       display: flex;
@@ -1445,7 +1442,7 @@
       <div style="margin-bottom:10px;padding:10px;border-radius:12px;background:var(--surface-dim);">
         <div style="font-size:12px;font-weight:750;margin-bottom:6px;">Crear ejercicio personalizado rápido:</div>
         <div style="display:flex;gap:6px;">
-          <input class="text-input" id="custom-ex-name" type="text" placeholder="Ej: Remo Gironda en Polea..." />
+          <input class="text-input" id="custom-ex-name" type="text" style="min-width:0;flex:1 1 0%;" placeholder="Ej: Remo Gironda en Polea..." />
           <button class="hud-btn primary" id="add-custom-ex-btn" type="button">Sumar</button>
         </div>
       </div>
@@ -2353,6 +2350,7 @@
           activeDay: 'torso_a',
           exportOnlyDone: false,
           weekOverride: null,
+          appliedPlanSig: {},
           workoutTimer: { status: 'idle', startedAt: null, accumulatedMs: 0 },
           restTimer: { running: false, endAt: null, totalSec: 90, label: '' },
           days: {
@@ -2395,6 +2393,7 @@
           return {
             ...def,
             ...parsed,
+            appliedPlanSig: { ...(parsed.appliedPlanSig || {}) },
             days: { ...def.days, ...(parsed.days || {}) },
             workoutTimer: { ...def.workoutTimer, ...(parsed.workoutTimer || {}) },
             restTimer: { ...def.restTimer, ...(parsed.restTimer || {}) }
@@ -2412,16 +2411,18 @@
         } catch (_) {}
       }
 
-      function saveState() {
+      function saveState(opts = {}) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (_) {}
         touchFormaGymTs('gymState');
-        try {
-          if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'forma-gym-updated' }, location.origin);
-          }
-        } catch (_) {}
+        if (!(opts && opts.silent)) {
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'forma-gym-updated' }, location.origin);
+            }
+          } catch (_) {}
+        }
       }
 
       function loadHistory() {
@@ -2465,6 +2466,46 @@
       function formatKg(val) {
         const n = Number(val);
         return Number.isFinite(n) ? fmtNum.format(n) : '0';
+      }
+
+      function parseDecimalInput(raw) {
+        const clean = String(raw ?? '').trim().replace(',', '.');
+        if (!clean) return null;
+        const n = Number(clean);
+        if (!Number.isFinite(n) || n < 0) return null;
+        return Math.round(n * 100) / 100;
+      }
+
+      function parseIntInput(raw) {
+        const clean = String(raw ?? '').trim();
+        if (!/^\d+$/.test(clean)) return null;
+        const n = parseInt(clean, 10);
+        return Number.isFinite(n) && n >= 0 ? n : null;
+      }
+
+      function computePlanDaySig(planRows) {
+        return JSON.stringify((planRows || []).map((r) => ({
+          o: r.order_key || '',
+          n: r.name || '',
+          se: r.sets_expr || '',
+          ts: r.target_sets ?? null,
+          rmin: r.target_reps_min ?? null,
+          rmax: r.target_reps_max ?? null,
+          rir: r.rir || '',
+          we: r.target_weight_expr || '',
+          wk: r.target_weight_kg ?? null,
+          wm: r.weight_mode || '',
+          nt: r.notes || ''
+        })));
+      }
+
+      function dayHasUserEdits(current) {
+        return (current || []).some((ex) =>
+          !!ex.weightEdited ||
+          !!ex.repsEdited ||
+          !!ex.perSetWeight ||
+          (ex.sets || []).some((s) => s.done || s.doneL || s.doneR)
+        );
       }
 
       function formatRepsSummary(sets) {
@@ -3017,6 +3058,10 @@
         summaryLine.className = 'ex-summary-line';
         const notationBadge = document.createElement('span');
         notationBadge.className = 'notation-badge';
+        const syncCardSummary = () => {
+          notationBadge.textContent = `${formatRepsSummary(ex.sets)} · ${formatWeightSummary(ex)} · RIR ${ex.rir}`;
+          renderKeepPreview();
+        };
         notationBadge.textContent = `${formatRepsSummary(ex.sets)} · ${formatWeightSummary(ex)} · RIR ${ex.rir}`;
         summaryLine.appendChild(notationBadge);
 
@@ -3170,28 +3215,53 @@
         wMinus.type = 'button';
         wMinus.className = 'step-btn';
         wMinus.textContent = '−';
+
+        const wInput = document.createElement('input');
+        wInput.type = 'text';
+        wInput.inputMode = 'decimal';
+        wInput.autocomplete = 'off';
+        wInput.spellcheck = false;
+        wInput.className = 'weight-input';
+        wInput.value = String(ex.weight ?? 0);
+
+        const syncPerSetWeightInputs = () => {
+          card.querySelectorAll('.set-weight-input').forEach((inp, idx) => {
+            const st = ex.sets[idx];
+            if (st) inp.value = String(st.weight !== undefined ? st.weight : ex.weight);
+          });
+        };
+
         wMinus.addEventListener('click', () => {
           ex.weight = Math.max(0, Math.round((Number(ex.weight) - deltaStep) * 100) / 100);
           ex.weightEdited = true;
           ex.sets.forEach((s) => { s.weight = ex.weight; });
+          wInput.value = String(ex.weight);
+          syncPerSetWeightInputs();
           saveState();
-          refreshExerciseCard(card, ex, exIdx);
+          syncCardSummary();
         });
 
-        const wInput = document.createElement('input');
-        wInput.type = 'number';
-        wInput.step = '0.25';
-        wInput.min = '0';
-        wInput.inputMode = 'decimal';
-        wInput.className = 'weight-input';
-        wInput.value = ex.weight;
-        wInput.addEventListener('change', () => {
-          const val = Math.max(0, parseFloat(wInput.value) || 0);
+        wInput.addEventListener('input', () => {
+          const val = parseDecimalInput(wInput.value);
+          if (val === null) return;
           ex.weight = val;
           ex.weightEdited = true;
           ex.sets.forEach((s) => { s.weight = val; });
+          syncPerSetWeightInputs();
           saveState();
-          setTimeout(() => refreshExerciseCard(card, ex, exIdx), 40);
+          syncCardSummary();
+        });
+
+        wInput.addEventListener('change', () => {
+          const parsed = parseDecimalInput(wInput.value);
+          const val = parsed !== null ? parsed : 0;
+          ex.weight = val;
+          ex.weightEdited = true;
+          ex.sets.forEach((s) => { s.weight = val; });
+          wInput.value = String(val);
+          syncPerSetWeightInputs();
+          saveState();
+          syncCardSummary();
         });
 
         const wPlus = document.createElement('button');
@@ -3202,8 +3272,10 @@
           ex.weight = Math.round((Number(ex.weight) + deltaStep) * 100) / 100;
           ex.weightEdited = true;
           ex.sets.forEach((s) => { s.weight = ex.weight; });
+          wInput.value = String(ex.weight);
+          syncPerSetWeightInputs();
           saveState();
-          refreshExerciseCard(card, ex, exIdx);
+          syncCardSummary();
         });
 
         const unitSpan = document.createElement('span');
@@ -3352,22 +3424,38 @@
           rMinus.type = 'button';
           rMinus.className = 'rep-btn';
           rMinus.textContent = '−';
+          const rInput = document.createElement('input');
+          rInput.type = 'text';
+          rInput.inputMode = 'numeric';
+          rInput.autocomplete = 'off';
+          rInput.className = 'rep-input';
+          rInput.value = String(s.reps ?? 0);
+
           rMinus.addEventListener('click', () => {
             s.reps = Math.max(0, (Number(s.reps) || 0) - 1);
+            ex.repsEdited = true;
+            rInput.value = String(s.reps);
             saveState();
-            refreshExerciseCard(card, ex, exIdx);
+            syncCardSummary();
           });
 
-          const rInput = document.createElement('input');
-          rInput.type = 'number';
-          rInput.min = '0';
-          rInput.inputMode = 'numeric';
-          rInput.className = 'rep-input';
-          rInput.value = s.reps;
-          rInput.addEventListener('change', () => {
-            s.reps = Math.max(0, parseInt(rInput.value, 10) || 0);
+          rInput.addEventListener('input', () => {
+            const val = parseIntInput(rInput.value);
+            if (val === null) return;
+            s.reps = val;
+            ex.repsEdited = true;
             saveState();
-            setTimeout(() => refreshExerciseCard(card, ex, exIdx), 40);
+            syncCardSummary();
+          });
+
+          rInput.addEventListener('change', () => {
+            const parsed = parseIntInput(rInput.value);
+            const val = parsed !== null ? parsed : 0;
+            s.reps = val;
+            ex.repsEdited = true;
+            rInput.value = String(val);
+            saveState();
+            syncCardSummary();
           });
 
           const rPlus = document.createElement('button');
@@ -3376,8 +3464,10 @@
           rPlus.textContent = '+';
           rPlus.addEventListener('click', () => {
             s.reps = (Number(s.reps) || 0) + 1;
+            ex.repsEdited = true;
+            rInput.value = String(s.reps);
             saveState();
-            refreshExerciseCard(card, ex, exIdx);
+            syncCardSummary();
           });
 
           rWrap.appendChild(rMinus);
@@ -3393,16 +3483,28 @@
 
           if (ex.perSetWeight) {
             const swInput = document.createElement('input');
-            swInput.type = 'number';
-            swInput.step = '0.25';
-            swInput.min = '0';
+            swInput.type = 'text';
             swInput.inputMode = 'decimal';
+            swInput.autocomplete = 'off';
+            swInput.spellcheck = false;
             swInput.className = 'set-weight-input';
-            swInput.value = s.weight !== undefined ? s.weight : ex.weight;
-            swInput.addEventListener('change', () => {
-              s.weight = Math.max(0, parseFloat(swInput.value) || 0);
+            swInput.value = String(s.weight !== undefined ? s.weight : ex.weight);
+            swInput.addEventListener('input', () => {
+              const val = parseDecimalInput(swInput.value);
+              if (val === null) return;
+              s.weight = val;
+              ex.weightEdited = true;
               saveState();
-              setTimeout(() => refreshExerciseCard(card, ex, exIdx), 40);
+              syncCardSummary();
+            });
+            swInput.addEventListener('change', () => {
+              const parsed = parseDecimalInput(swInput.value);
+              const val = parsed !== null ? parsed : 0;
+              s.weight = val;
+              ex.weightEdited = true;
+              swInput.value = String(val);
+              saveState();
+              syncCardSummary();
             });
             const kgLbl = document.createElement('span');
             kgLbl.style.fontSize = '11px';
@@ -3697,6 +3799,7 @@
         // Reset checks & timers for next session while keeping updated loads/reps
         exercises.forEach((ex) => {
           ex.weightEdited = false;
+          ex.repsEdited = false;
           ex.sets.forEach((s) => { s.done = false; s.doneL = false; s.doneR = false; });
         });
         crossDayLoadSync();
@@ -3841,6 +3944,8 @@
       document.getElementById('reset-day-btn').addEventListener('click', () => {
         if (confirm('¿Restaurar los ejercicios, series y pesos base del Sistema Maestro para este día?')) {
           state.days[state.activeDay] = buildDefaultDay(state.activeDay);
+          if (!state.appliedPlanSig || typeof state.appliedPlanSig !== 'object') state.appliedPlanSig = {};
+          state.appliedPlanSig[state.activeDay] = computePlanDaySig((PLAN.days && PLAN.days[state.activeDay]) || []);
           saveState();
           renderActiveView();
           showToast('Rutina restaurada a la base oficial');
@@ -3994,7 +4099,7 @@
         updateSyncStatusUI();
         if (!supaLoggedIn()) { showToast('Conectá tu cuenta en la app principal (Home → píldora de sync).'); return; }
         const ok = await fetchPlanFromSupabase();
-        if (ok) { applyPlanToState(); fetchWeeklyReviews(); showToast('Plan actualizado (' + planVersionLabel() + ')'); }
+        if (ok) { applyPlanToState({ force: true }); fetchWeeklyReviews(); showToast('Plan actualizado (' + planVersionLabel() + ')'); }
         else showToast('Sin conexión con Forma Cloud');
       });
       document.getElementById('sync-logout-btn').addEventListener('click', () => {
@@ -4154,14 +4259,19 @@
         return true;
       }
 
-      function applyPlanToState() {
+      function applyPlanToState(options = {}) {
+        const forceApply = !!(options && options.force);
+        if (!state.appliedPlanSig || typeof state.appliedPlanSig !== 'object') state.appliedPlanSig = {};
         let changed = false;
         ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
           const planRows = (PLAN.days && PLAN.days[dk]) || [];
           if (!planRows.length) return;
+          const sig = computePlanDaySig(planRows);
           const current = (state.days && state.days[dk]) || [];
           const anyDone = current.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
           if (anyDone) return; // nunca pisar una sesión en curso
+          if (!forceApply && state.appliedPlanSig[dk] === sig) return; // plan idéntico ya aplicado
+          if (!forceApply && dayHasUserEdits(current)) return; // no pisar pesos/reps editados antes del primer ✓
           const prevNotesByKey = {};
           const prevNotesByCat = {};
           current.forEach((ex) => {
@@ -4177,9 +4287,10 @@
             else if (prevNotesByCat[ex.catId]) ex.notes = prevNotesByCat[ex.catId];
           });
           state.days[dk] = next;
+          state.appliedPlanSig[dk] = sig;
           changed = true;
         });
-        if (changed) { saveState(); renderActiveView(true); }
+        if (changed) { saveState({ silent: true }); renderActiveView(false); }
       }
 
       // --- REVISIÓN SEMANAL (propuestas con aceptar/rechazar) ---
@@ -4266,7 +4377,7 @@
           }
         }
         showToast(decision === 'accepted' ? '✅ Sobre carga aceptada — plan actualizado' : 'Cambio rechazado');
-        fetchPlanFromSupabase().then(() => { applyPlanToState(); fetchWeeklyReviews(); });
+        fetchPlanFromSupabase().then(() => { applyPlanToState({ force: true }); fetchWeeklyReviews(); });
       }
 
       async function applyReviewChangeToPlan(ch) {
@@ -4383,12 +4494,15 @@
         }
       }
 
+      let lastCloudPlanSyncMs = 0;
       window.addEventListener('message', (e) => {
         if (e.origin !== location.origin || !e.data || e.data.type !== 'forma-cloud-synced') return;
         updateSyncStatusUI();
         history = loadHistory();
         updateHistoryCount();
-        if (supaLoggedIn() && navigator.onLine) {
+        const nowMs = Date.now();
+        if (supaLoggedIn() && navigator.onLine && (nowMs - lastCloudPlanSyncMs > 15000)) {
+          lastCloudPlanSyncMs = nowMs;
           fetchPlanFromSupabase().then((ok) => { if (ok) applyPlanToState(); });
           fetchWeeklyReviews();
           flushSessionQueue();
@@ -4397,12 +4511,12 @@
           pendingViewRender = true;
           return;
         }
-        if (!state.workoutTimer || state.workoutTimer.status !== 'running') {
+        if ((!state.workoutTimer || state.workoutTimer.status !== 'running') && !dayHasUserEdits(state.days && state.days[state.activeDay])) {
           state = loadState();
           crossDayLoadSync();
           renderWorkoutClock();
         }
-        renderActiveView();
+        renderActiveView(false);
       });
 
       init();

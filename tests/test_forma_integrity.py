@@ -755,6 +755,341 @@ assert.equal(stepDown.sets[0].reps, 14);
         )
         self.assertEqual(proc.returncode, 0, f"Fallo en runtime de Gym:\n{proc.stderr}")
 
+    def test_gym_inputs_weights_and_no_sync_overwrite_loop(self) -> None:
+        app_js = (REPO_ROOT / "app.js").read_text(encoding="utf-8")
+        # 1) app.js: forma-gym-updated must NOT trigger scheduleCloudPush
+        msg_block_match = re.search(
+            r"window\.addEventListener\('message',\s*\(e\)\s*=>\s*\{([\s\S]*?)\}\);",
+            app_js,
+        )
+        self.assertIsNotNone(msg_block_match, "No se encontro listener de message en app.js")
+        msg_block = msg_block_match.group(1)
+        self.assertIn("forma-logs-updated", msg_block)
+        self.assertIn("forma-gym-updated", msg_block)
+        gym_branch = re.search(r"forma-gym-updated[\s\S]*?(?=else\s+if|\}\);|$)", msg_block)
+        self.assertIsNotNone(gym_branch)
+        self.assertNotIn(
+            "scheduleCloudPush",
+            gym_branch.group(0),
+            "forma-gym-updated en app.js no debe disparar scheduleCloudPush (causa bucle infinito)",
+        )
+
+        # 2) gym/index.html: live inputs, comma decimals, focus preservation & no sync overwrite
+        gym_html_path = REPO_ROOT / "gym" / "index.html"
+        node_runner = r"""
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const gymHtml = fs.readFileSync(process.argv[1], 'utf8');
+const scripts = [];
+const scriptRe = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+let sm;
+while ((sm = scriptRe.exec(gymHtml)) !== null) {
+  if (sm[1].trim()) scripts.push(sm[1]);
+}
+const mainScript = scripts[scripts.length - 1];
+
+(async () => {
+  const store = {
+    forma_supabase_session_v1: JSON.stringify({
+      access_token: 'tok_test',
+      refresh_token: 'ref_test',
+      expires_at: Date.now() + 3600000
+    })
+  };
+  let remoteWeightKg = 22.5;
+  const parentMessages = [];
+  const winListeners = {};
+  const byId = new Map();
+
+  class ClassList {
+    constructor(el) { this.el = el; this._set = new Set(); }
+    _syncFromAttr(val) { this._set = new Set(String(val || '').split(/\s+/).filter(Boolean)); }
+    _syncToAttr() { this.el._attrs.class = [...this._set].join(' '); }
+    add(...cls) { cls.forEach((c) => { if (c) this._set.add(c); }); this._syncToAttr(); }
+    remove(...cls) { cls.forEach((c) => this._set.delete(c)); this._syncToAttr(); }
+    toggle(c, force) {
+      if (force === undefined) { if (this._set.has(c)) this._set.delete(c); else this._set.add(c); }
+      else if (force) this._set.add(c); else this._set.delete(c);
+      this._syncToAttr();
+      return this._set.has(c);
+    }
+    contains(c) { return this._set.has(c); }
+  }
+
+  class El {
+    constructor(tag) {
+      this.tagName = tag.toUpperCase();
+      this.children = [];
+      this.parentNode = null;
+      this._attrs = {};
+      this.dataset = {};
+      this.style = {};
+      this._listeners = {};
+      this.classList = new ClassList(this);
+      this._text = '';
+      this.value = '';
+      this.selected = false;
+      this.files = [];
+      this.rows = 1;
+      this.type = '';
+      this.min = '';
+      this.step = '';
+      this.inputMode = '';
+      this.autocomplete = '';
+      this.spellcheck = true;
+      this.placeholder = '';
+      this.title = '';
+    }
+    get id() { return this._attrs.id || ''; }
+    set id(v) { this._attrs.id = String(v); byId.set(String(v), this); }
+    get className() { return this._attrs.class || ''; }
+    set className(v) { this._attrs.class = String(v || ''); this.classList._syncFromAttr(v); }
+    get isConnected() {
+      let cur = this;
+      while (cur) { if (cur === doc.body) return true; cur = cur.parentNode; }
+      return false;
+    }
+    get firstChild() { return this.children[0] || null; }
+    get textContent() {
+      if (!this.children.length) return this._text;
+      return this._text + this.children.map((c) => c.textContent).join('');
+    }
+    set textContent(v) { this.children = []; this._text = String(v ?? ''); }
+    get innerHTML() {
+      if (!this.children.length) return this._text;
+      return this.children.map((c) => `<${c.tagName.toLowerCase()} class="${c.className}">${c.innerHTML}</${c.tagName.toLowerCase()}>`).join('');
+    }
+    set innerHTML(v) { this.children = []; this._text = String(v ?? ''); }
+    setAttribute(k, v) {
+      this._attrs[k] = String(v);
+      if (k === 'id') byId.set(String(v), this);
+      if (k === 'class') this.classList._syncFromAttr(v);
+      if (k.startsWith('data-')) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+        this.dataset[camel] = String(v);
+      }
+    }
+    getAttribute(k) { return this._attrs[k] ?? null; }
+    appendChild(child) {
+      if (child.parentNode) {
+        const idx = child.parentNode.children.indexOf(child);
+        if (idx >= 0) child.parentNode.children.splice(idx, 1);
+      }
+      child.parentNode = this;
+      this.children.push(child);
+      return child;
+    }
+    insertBefore(child, ref) {
+      if (!ref) return this.appendChild(child);
+      if (child.parentNode) {
+        const idx = child.parentNode.children.indexOf(child);
+        if (idx >= 0) child.parentNode.children.splice(idx, 1);
+      }
+      const refIdx = this.children.indexOf(ref);
+      child.parentNode = this;
+      if (refIdx < 0) this.children.push(child); else this.children.splice(refIdx, 0, child);
+      return child;
+    }
+    replaceWith(next) {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.children.indexOf(this);
+      if (idx >= 0) {
+        next.parentNode = this.parentNode;
+        this.parentNode.children[idx] = next;
+        this.parentNode = null;
+      }
+    }
+    addEventListener(ev, fn) {
+      if (!this._listeners[ev]) this._listeners[ev] = [];
+      this._listeners[ev].push(fn);
+    }
+    dispatchEvent(evObj) {
+      const ev = typeof evObj === 'string' ? { type: evObj } : evObj;
+      const list = this._listeners[ev.type] || [];
+      for (const fn of list) fn.call(this, ev);
+    }
+    click() { this.dispatchEvent({ type: 'click', target: this }); }
+    blur() { if (doc.activeElement === this) doc.activeElement = null; }
+    querySelectorAll(sel) {
+      const res = [];
+      const walk = (n) => {
+        for (const ch of n.children) { if (matchesSel(ch, sel)) res.push(ch); walk(ch); }
+      };
+      walk(this);
+      return res;
+    }
+    querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  }
+
+  function matchesSel(el, sel) {
+    if (sel.startsWith('.')) return el.classList.contains(sel.slice(1));
+    if (sel.startsWith('#')) return el.id === sel.slice(1);
+    const mAttr = sel.match(/^\[([^\]]+)\]$/);
+    if (mAttr) return Object.prototype.hasOwnProperty.call(el._attrs, mAttr[1]);
+    return el.tagName.toLowerCase() === sel.toLowerCase();
+  }
+
+  const doc = {
+    body: new El('body'),
+    activeElement: null,
+    _listeners: {},
+    createElement: (tag) => new El(tag),
+    createTextNode: (t) => { const e = new El('#text'); e._text = String(t); return e; },
+    getElementById: (id) => byId.get(id) || null,
+    querySelector: (sel) => doc.body.querySelector(sel),
+    querySelectorAll: (sel) => doc.body.querySelectorAll(sel),
+    addEventListener: (ev, fn) => {
+      if (!doc._listeners[ev]) doc._listeners[ev] = [];
+      doc._listeners[ev].push(fn);
+    }
+  };
+
+  const bodyOpenIdx = gymHtml.search(/<body[^>]*>/i);
+  const bodyTagEnd = gymHtml.indexOf('>', bodyOpenIdx) + 1;
+  const lastScriptIdx = gymHtml.lastIndexOf('<script>');
+  const bodyHtml = gymHtml.slice(bodyTagEnd, lastScriptIdx);
+  const tagRe = /<([a-z0-9]+)([^>]*)>/gi;
+  let tm;
+  while ((tm = tagRe.exec(bodyHtml)) !== null) {
+    const tag = tm[1].toLowerCase();
+    if (tag === 'script' || tag === 'style') continue;
+    const el = new El(tag);
+    for (const am of tm[2].matchAll(/([a-zA-Z0-9_-]+)\s*=\s*"([^"]*)"/g)) el.setAttribute(am[1], am[2]);
+    doc.body.appendChild(el);
+  }
+
+  const pendingTimers = [];
+  const sandbox = {
+    Math, Number, String, Array, Object, JSON, Date, Set, Map, RegExp, Error, Promise,
+    URLSearchParams, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN,
+    Intl, console,
+    confirm: () => true,
+    setTimeout: (fn) => { pendingTimers.push(fn); return pendingTimers.length; },
+    clearTimeout: () => {},
+    setInterval: () => 1,
+    clearInterval: () => {},
+    localStorage: {
+      getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+      removeItem: (k) => { delete store[k]; }
+    },
+    navigator: { onLine: true, clipboard: { writeText: async () => {} } },
+    location: { protocol: 'https:', origin: 'https://example.test', pathname: '/mini-apps/gym/', search: '' },
+    history: { length: 1, replaceState: () => {} },
+    document: doc,
+    window: null,
+    parent: { postMessage: (msg, origin) => parentMessages.push({ msg, origin }) },
+    fetch: async (url) => {
+      if (url.includes('routine_days')) {
+        return { ok: true, status: 200, json: async () => [{ id: 1, day_key: 'torso_a', label: 'Torso A' }] };
+      }
+      if (url.includes('routine_exercises')) {
+        return {
+          ok: true, status: 200,
+          json: async () => [{
+            day_id: 1, order_key: '1', name: 'Press Inclinado con Mancuernas (30°)',
+            sets_expr: '3 x 8 parejo', target_sets: 3, target_reps_min: 8, target_reps_max: 8,
+            rir: '1-2', target_weight_expr: '22,5 kg c/u', target_weight_kg: remoteWeightKg,
+            weight_mode: 'dumbbell', notes: 'Pauta'
+          }]
+        };
+      }
+      if (url.includes('plan_versions')) {
+        return { ok: true, status: 200, json: async () => [{ version: 'v8.0', constants: {} }] };
+      }
+      if (url.includes('weekly_reviews')) {
+        return { ok: true, status: 200, json: async () => [] };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    },
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    URL: { createObjectURL: () => 'blob:mock' }
+  };
+  sandbox.window = sandbox;
+  sandbox.addEventListener = (ev, fn) => {
+    if (!winListeners[ev]) winListeners[ev] = [];
+    winListeners[ev].push(fn);
+  };
+
+  vm.runInNewContext(mainScript, sandbox, { filename: 'gym-inline-runtime.js' });
+  for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
+
+  // Locate Press Inclinado card (only card in torso_a after initial Supabase sync, or index 1 if default)
+  const cards = doc.getElementById('ex-list').children;
+  const pressCard = cards.find((c) => c.querySelector('.weight-input') && c.querySelector('.notation-badge') && !c.classList.contains('posture-card')) || cards[0];
+  assert.ok(pressCard, 'Debe existir tarjeta de Press Inclinado');
+
+  const wInput = pressCard.querySelector('.weight-input');
+  const nInput = pressCard.querySelector('.notes-input');
+  const badge = pressCard.querySelector('.notation-badge');
+
+  // 1) Comma decimal weight input + change must keep DOM nodes connected (no focus loss)
+  doc.activeElement = wInput;
+  wInput.value = '25,5';
+  wInput.dispatchEvent({ type: 'input', target: wInput });
+  wInput.dispatchEvent({ type: 'change', target: wInput });
+  while (pendingTimers.length) pendingTimers.shift()();
+  assert.equal(wInput.isConnected, true, 'wInput no debe destruirse al cambiar peso');
+  assert.equal(nInput.isConnected, true, 'nInput no debe destruirse al cambiar peso');
+  assert.match(badge.textContent, /25,5/, 'Badge debe reflejar 25,5 kg inmediatamente');
+  assert.match(doc.getElementById('keep-preview').textContent, /25,5/, 'Keep preview debe reflejar 25,5');
+
+  // 2) Focus notes, type, and receive forma-cloud-synced: must NOT overwrite weight/notes or destroy nInput or loop postMessage
+  doc.activeElement = nInput;
+  nInput.value = 'Nota de prueba larga';
+  nInput.dispatchEvent({ type: 'input', target: nInput });
+  const msgsBefore = parentMessages.length;
+
+  for (const fn of (winListeners.message || [])) {
+    fn({ origin: 'https://example.test', data: { type: 'forma-cloud-synced' } });
+  }
+  for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r));
+  while (pendingTimers.length) pendingTimers.shift()();
+
+  assert.equal(nInput.isConnected, true, 'nInput debe seguir conectado tras forma-cloud-synced');
+  assert.equal(nInput.value, 'Nota de prueba larga', 'La nota escrita no debe perderse');
+  const stAfter = JSON.parse(store['sm_gym_state_v1']);
+  const pressState = stAfter.days.torso_a.find((e) => e.weightEdited);
+  assert.ok(pressState, 'El ejercicio editado debe conservar weightEdited=true');
+  assert.equal(pressState.weight, 25.5, 'El peso 25.5 no debe ser pisado por el plan remoto');
+  assert.equal(parentMessages.length, msgsBefore, 'forma-cloud-synced no debe re-disparar postMessage forma-gym-updated en bucle');
+
+  // 3) Rep input and per-set weight input with comma decimal must keep nodes connected
+  const rInput = pressCard.querySelector('.rep-input');
+  doc.activeElement = rInput;
+  rInput.value = '11';
+  rInput.dispatchEvent({ type: 'input', target: rInput });
+  rInput.dispatchEvent({ type: 'change', target: rInput });
+  while (pendingTimers.length) pendingTimers.shift()();
+  assert.equal(rInput.isConnected, true, 'rInput no debe destruirse tras input/change');
+
+  const perWeightBtn = pressCard.querySelectorAll('.tiny-btn').find((b) => b.textContent.includes('Peso x serie'));
+  assert.ok(perWeightBtn);
+  perWeightBtn.click();
+  const updatedPressCard = doc.getElementById('ex-list').children.find((c) => c.querySelector('.set-weight-input'));
+  const swInput = updatedPressCard.querySelector('.set-weight-input');
+  assert.ok(swInput, 'Debe aparecer .set-weight-input al activar Peso x serie');
+  doc.activeElement = swInput;
+  swInput.value = '17,5';
+  swInput.dispatchEvent({ type: 'input', target: swInput });
+  swInput.dispatchEvent({ type: 'change', target: swInput });
+  while (pendingTimers.length) pendingTimers.shift()();
+  assert.equal(swInput.isConnected, true, 'swInput no debe destruirse tras input/change');
+  assert.match(updatedPressCard.querySelector('.notation-badge').textContent, /17,5/, 'Badge debe reflejar 17,5 kg por serie');
+})();
+"""
+        proc = subprocess.run(
+            ["node", "-e", node_runner, str(gym_html_path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, f"Fallo en test de inputs/pesos/loop de Gym:\n{proc.stderr}")
+
 
 if __name__ == "__main__":
     unittest.main()
