@@ -3223,11 +3223,50 @@
         return changed;
       }
 
+      function migrateDominadasToBodyweight() {
+        const list = state.days && state.days.torso_b;
+        if (!Array.isArray(list)) return true;
+        const dom = list.find((ex) => ex.catId === 'dominadas');
+        if (!dom) return true;
+        const hasDone = (dom.sets || []).some((s) => s.done || s.doneL || s.doneR);
+        if (hasDone) return false;
+        const cat = EXERCISE_CATALOG.dominadas;
+        let changed = false;
+        const set = (key, value) => {
+          if (dom[key] !== value) {
+            dom[key] = value;
+            changed = true;
+          }
+        };
+        set('repMin', 5);
+        set('repMax', 12);
+        set('step', 0);
+        set('weight', 0);
+        set('workingWeight', 0);
+        set('weightMode', 'bodyweight');
+        set('userWeight', true);
+        set('nextWeightPending', false);
+        set('progressionMark', false);
+        if (cat) {
+          set('variants', cat.variants.map((v) => v.name));
+          set('badges', cat.badges.slice());
+          set('cue', cat.cue);
+          set('refS7', cat.refS7);
+        }
+        const wantsFour = Array.isArray(dom.sets) && dom.sets.length === 4 &&
+          dom.sets.every((s) => Number(s.reps) === 5 && Number(s.weight) === 0);
+        if (!wantsFour) {
+          dom.sets = [5, 5, 5, 5].map((r) => ({ reps: r, weight: 0, done: false, doneL: false, doneR: false }));
+          changed = true;
+        }
+        return changed;
+      }
+
       function applyCatalogRev() {
         if (!state) return false;
         const rev = Number(state.catalogRev) || 0;
         const repaired = repairGemeloMultipower();
-        if (rev >= 2) {
+        if (rev >= 3) {
           if (repaired) saveState({ silent: true });
           return repaired;
         }
@@ -3280,9 +3319,19 @@
           changed = true;
         }
 
-        const gemelosOk = migrateGemelosToMultipower();
-        if (gemelosOk) {
+        if (rev < 2) {
+          const gemelosOk = migrateGemelosToMultipower();
+          if (!gemelosOk) {
+            if (changed) saveState({ silent: true });
+            return changed;
+          }
           state.catalogRev = 2;
+          changed = true;
+        }
+
+        const dominadasOk = migrateDominadasToBodyweight();
+        if (dominadasOk) {
+          state.catalogRev = 3;
           changed = true;
         }
 
@@ -4028,7 +4077,8 @@
 
         // Progresión: el usuario marca, la app suma el salto real de la máquina.
         const stepValue = Number(ex.step) || 0;
-        if (stepValue > 0 || ex.nextWeightPending) {
+        const isBodyweightEx = ex.weightMode === 'bodyweight';
+        if (stepValue > 0 || ex.nextWeightPending || isBodyweightEx) {
           const progressionRow = document.createElement('div');
           progressionRow.className = 'progression-row';
 
@@ -4070,6 +4120,11 @@
             criterion.textContent = canShowRaise
               ? `Criterio: ${ex.sets.length}×${ex.repMax} → ${formatKg(nextIfConsolidated)} kg; si no, +1 rep.`
               : `Cargá el peso inicial; después ${ex.sets.length}×${ex.repMax} → sube ${formatKg(stepValue)} kg.`;
+            progressionRow.appendChild(criterion);
+          } else if (isBodyweightEx) {
+            const criterion = document.createElement('div');
+            criterion.className = 'progression-criterion';
+            criterion.textContent = `Criterio: ${ex.sets.length}×${ex.repMax} a peso corporal; recién ahí sumás lastre.`;
             progressionRow.appendChild(criterion);
           }
           card.appendChild(progressionRow);
@@ -4589,7 +4644,7 @@
           const step = Number(ex.step) || 0;
           ex.workingWeight = target.weight;
           ex.userWeight = true;
-          ex.nextWeightPending = true;
+          ex.nextWeightPending = step > 0 || target.raised;
           ex.nextSetWeights = ex.perSetWeight
             ? (ex.sets || []).map((s) => {
                 const w = Number(s.weight);
@@ -4610,6 +4665,7 @@
         state.workoutTimer = { status: 'idle', startedAt: null, accumulatedMs: 0 };
         stopRestTimer();
         saveState();
+        applyCatalogRev();
         renderWorkoutClock();
         renderActiveView(true);
         showToast('💾 Sesión guardada en Historial');

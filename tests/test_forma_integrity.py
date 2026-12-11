@@ -1018,7 +1018,7 @@ b4bList.forEach((e) => { if (e.catId === 'hip_thrust_cinturon') e.sets.forEach((
 b4b.sandbox.__formaGymDebug.applyCatalogRev();
 b4bList = b4b.sandbox.__formaGymDebug.getState().days.pierna_b;
 assert.equal(b4bList.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Al cerrar la sesión debe migrar');
-assert.equal(b4b.sandbox.__formaGymDebug.getState().catalogRev, 2);
+assert.equal(b4b.sandbox.__formaGymDebug.getState().catalogRev, 3);
 
 // --- Run 10: el merge del plan también debe sacar el Hip huérfano en el acto ---
 const b4cPlan = {
@@ -1106,7 +1106,7 @@ const gMulti = gList.find((e) => e.catId === 'gemelo_multipower');
 assert.equal(gMulti.weightMode, 'total');
 assert.equal(gMulti.step, 3.5);
 assert.equal(gMulti.weight, 40, 'El peso inicial bilateral debe quedar en 40 kg totales');
-assert.equal(g.sandbox.__formaGymDebug.getState().catalogRev, 2);
+assert.equal(g.sandbox.__formaGymDebug.getState().catalogRev, 3);
 
 // --- Run 12a: si el Multipower ya existe con peso 0, la migración lo completa a 40 ---
 const gZero = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1142,7 +1142,7 @@ g2.sandbox.__formaGymDebug.applyCatalogRev();
 g2List = g2.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(g2List.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe migrar a Multipower');
 assert.equal(g2List.some((e) => e.catId === 'gemelo_multipower'), true);
-assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 2);
+assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 3);
 
 // --- Run 12b: si el plan ya insertó el Multipower, sacar el Step huérfano ---
 const gBothState = {
@@ -1154,7 +1154,7 @@ const gBothList = gBoth.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(gBothList.some((e) => e.catId === 'gemelos_step'), false, 'El Step huérfano debe salir');
 assert.equal(gBothList.filter((e) => e.catId === 'gemelo_multipower').length, 1);
 assert.equal(gBothList.find((e) => e.catId === 'gemelo_multipower').notes, 'nota multi', 'No debe pisar notas propias del Multipower');
-assert.equal(gBoth.sandbox.__formaGymDebug.getState().catalogRev, 2);
+assert.equal(gBoth.sandbox.__formaGymDebug.getState().catalogRev, 3);
 
 // --- Run 12c: con Step huérfano en curso no se toca; al cerrar, sale ---
 const gBothBusy = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1168,7 +1168,7 @@ gBothBusyList.forEach((e) => { if (e.catId === 'gemelos_step') e.sets.forEach((s
 gBothBusy.sandbox.__formaGymDebug.applyCatalogRev();
 gBothBusyList = gBothBusy.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(gBothBusyList.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe salir el Step huérfano');
-assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 2);
+assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 3);
 
 // --- Run 12d: con catalogRev 2, un Gemelo viejo (0 kg / variante Barra) se repara ---
 const gRev2 = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1203,6 +1203,30 @@ const pressAfterDouble = rProg.sandbox.__formaGymDebug.getState().days.torso_a.f
 assert.equal(pressAfterDouble.workingWeight, 22.5, 'El doble fin no debe revertir la subida');
 assert.equal(pressAfterDouble.sets[0].reps, 8, 'El doble fin no debe cambiar el objetivo de reps');
 assert.equal(rProg.sandbox.__formaGymDebug.getHistory().length, histAfterFirst, 'El doble fin no debe duplicar la sesión vacía');
+
+// --- Run 15: dominadas viejas (3x8, step 2,5) migran a 4x5-12 peso corporal ---
+const oldDom = {
+  uid: 'test_dom_old', catId: 'dominadas', name: 'Dominadas', variant: 'Agarre Prono',
+  variants: ['Agarre Neutro'], order: '3', weight: 0, weightMode: 'weighted', userWeight: true,
+  step: 2.5, repMin: 8, repMax: 8, rir: '1', notes: '',
+  sets: [8, 8, 8].map((r) => ({ reps: r, weight: 0, done: false, doneL: false, doneR: false }))
+};
+const domMig = makeHarness({ sm_gym_state_v1: JSON.stringify({ activeDay: 'torso_a', catalogRev: 2, days: { torso_b: [oldDom] } }) });
+const domMigrated = domMig.sandbox.__formaGymDebug.getState().days.torso_b.find((e) => e.catId === 'dominadas');
+assert.equal(domMigrated.sets.length, 4, 'Dominadas viejas deben migrar a 4 series');
+assert.equal(domMigrated.sets.map((s) => s.reps).join(','), '5,5,5,5');
+assert.equal(domMigrated.sets.every((s) => s.weight === 0), true, 'Dominadas migradas sin lastre');
+assert.equal(domMigrated.step, 0, 'Dominadas migradas sin salto de lastre');
+assert.equal(domMigrated.repMin, 5);
+assert.equal(domMigrated.repMax, 12);
+assert.equal(domMigrated.weightMode, 'bodyweight');
+assert.equal(domMig.sandbox.__formaGymDebug.getState().catalogRev, 3);
+
+// --- Run 16: si hay una sesión de dominadas en curso, la migración espera ---
+const domBusy = { ...oldDom, sets: oldDom.sets.map((s) => ({ ...s, done: true, doneL: true, doneR: true })) };
+const domWait = makeHarness({ sm_gym_state_v1: JSON.stringify({ activeDay: 'torso_b', catalogRev: 2, days: { torso_b: [domBusy] } }) });
+assert.equal(domWait.sandbox.__formaGymDebug.getState().days.torso_b[0].sets.length, 3, 'Con dominadas en curso no debe migrar');
+assert.equal(domWait.sandbox.__formaGymDebug.getState().catalogRev, 2);
 """
         runner_fd, runner_path = tempfile.mkstemp(suffix="-gym-runtime.js", text=True)
         try:
