@@ -469,6 +469,10 @@ assert.ok(/5 km\/h/.test(treadmill.detail) && /6%/.test(treadmill.detail), `Deta
         self.assertIn('data-theme="dark"', neat_css)
         self.assertNotIn("prefers-color-scheme: dark", neat_css)
         self.assertIn("forma-theme-changed", neat_js)
+        self.assertIn("forma_sw_reset_v37", shell,
+                      "Falta el guard de recuperación del Service Worker")
+        self.assertIn("Promise.allSettled", (REPO_ROOT / "sw.js").read_text(encoding="utf-8"),
+                      "La instalación del SW debe tolerar assets individuales caídos")
 
     def test_theme_bootstrap_resolution_in_node(self) -> None:
         html = (REPO_ROOT / "index.html").read_text(encoding="utf-8")

@@ -25,6 +25,26 @@
       if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
     })();
   </script>
+  <script>
+    (function () {
+      try {
+        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+        if (!navigator.onLine) return;
+        if (localStorage.getItem('forma_sw_reset_v37')) return;
+        localStorage.setItem('forma_sw_reset_v37', '1');
+        navigator.serviceWorker.getRegistrations()
+          .then(function (regs) {
+            return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+          })
+          .then(function () { return caches.keys(); })
+          .then(function (keys) {
+            return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+          })
+          .then(function () { location.reload(); })
+          .catch(function () {});
+      } catch (_) {}
+    })();
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="manifest" href="./manifest.json">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'forma-luxx-v37';
+const CACHE_NAME = 'forma-luxx-v38';
 
 const PRECACHE_URLS = [
   './',
@@ -31,7 +31,7 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))))
       .then(() => self.skipWaiting())
   );
 });
