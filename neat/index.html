@@ -147,7 +147,7 @@
         </div>
         <div class="legend-row">
           <span><span class="legend-dot" style="background: var(--chart-1);"></span>Calle <span id="leg-street-speed">5</span> km/h (<span id="leg-street">92 kcal</span>)</span>
-          <span><span class="legend-dot" style="background: var(--chart-3);"></span>Cinta inclinada (<span id="leg-incline">248 kcal</span>)</span>
+          <span><span class="legend-dot" style="background: var(--chart-3);"></span>Cinta <span id="leg-incline-speed">5</span> km/h (<span id="leg-incline">252 kcal</span>)</span>
           <span><span class="legend-dot" style="background: var(--chart-8);"></span>Bici MTB <span id="leg-bike-speed">20</span> km/h (<span id="leg-bike">0 kcal</span>)</span>
         </div>
       </div>
@@ -200,7 +200,7 @@
 
         <div class="lumi-slider-row">
           <div class="lumi-slider-header">
-            <label class="lumi-slider-label" for="in-incline-min">Cinta 5 km/h</label>
+            <label class="lumi-slider-label" for="in-incline-min">Cinta (minutos)</label>
             <button type="button" class="add-act-btn" id="btn-add-incline">+ Sumar a hoy</button>
           </div>
           <div class="lumi-slider-container">
@@ -209,6 +209,21 @@
               <button type="button" class="step-btn" data-target="in-incline-min" data-dir="-1" aria-label="Reducir cinta">−</button>
               <div id="val-incline-min" class="lumi-slider-value">35 min</div>
               <button type="button" class="step-btn" data-target="in-incline-min" data-dir="1" aria-label="Aumentar cinta">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lumi-slider-row">
+          <div class="lumi-slider-header">
+            <label class="lumi-slider-label" for="in-incline-speed">Velocidad cinta</label>
+            <span class="lumi-slider-hint" id="hint-incline-rate">7,2 kcal/min · 5,7 METs</span>
+          </div>
+          <div class="lumi-slider-container">
+            <input id="in-incline-speed" class="lumi-slider" type="range" min="3.0" max="7.5" step="0.1" value="5.0">
+            <div class="stepper-group">
+              <button type="button" class="step-btn" data-target="in-incline-speed" data-dir="-1" aria-label="Reducir velocidad cinta">−</button>
+              <div id="val-incline-speed" class="lumi-slider-value">5 km/h</div>
+              <button type="button" class="step-btn" data-target="in-incline-speed" data-dir="1" aria-label="Aumentar velocidad cinta">+</button>
             </div>
           </div>
         </div>

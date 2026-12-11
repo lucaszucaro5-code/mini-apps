@@ -4,8 +4,8 @@ Aplicación unificada personal optimizada para **iPhone (iOS Safari / PWA standa
 
 Ejecuta el protocolo **Sistema Maestro (versión vigente v8.0)** a través de 4 pestañas en barra inferior fija:
 1. **Home** — Progreso hacia Hito 1, tendencia SVG, carga de registro diario, historial desde el `21/09/2026`, sincronización con Forma Cloud (Supabase) y descarga CSV/JSON.
-2. **Gym** — Tracker Torso/Pierna A-B con reloj flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, revisión semanal con sobrecargas para aceptar/rechazar y exportación Google Keep.
-3. **NEAT** — Acumulador diario de pasos por actividad, velocidad promedio editable en calle (`3,0–7,5 km/h`) y MTB física en watts (`12–30 km/h`).
+2. **Gym** — Tracker Torso/Pierna A-B con reloj flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, peso de trabajo persistente, progresión automática (tope de reps + RIR 1-2 → sube el salto real de la máquina; si no, +1 rep), override manual “Subir la próxima”, auditoría local y puente de importación desde Gemini.
+3. **NEAT** - Acumulador diario de pasos por actividad, velocidad promedio editable en calle y cinta (`3,0-7,5 km/h`) con inclinación `2-9%` y física Looney 2019, y MTB física en watts (`12-30 km/h`).
 4. **Meals** — Calculadora `Crudo ↔ Cocido` (Modo Papa/Unidad Testigo + biblioteca editable), reemplazos parciales (`Turrón ↔ Avena`, etc. + Matriz oficial), extras de fin de semana con balance de déficit semanal y referencia offline del plan fijo.
 
 Ubicación local oficial: `C:\dev\apps\mini-apps\`

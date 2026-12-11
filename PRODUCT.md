@@ -33,8 +33,8 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 
 - **Barra de navegación inferior fija (4 secciones):** `Home` · `Gym` · `NEAT` · `Meals`.
 - **`Home`:** Estado general del día y avance al Hito 1, promedio móvil de 7 días, gráfico de tendencia de peso, carga/edición rápida de peso/cintura/GC%/pasos, historial pre-sembrado desde `21/09/2026`, estado de sync híbrido y exportación de planilla.
-- **`Gym`:** Tracker Torso/Pierna A-B con reloj global flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, revisión semanal con sobrecargas para aceptar/rechazar y exportación Keep.
-- **`NEAT`:** Simulador y acumulador diario por actividad (calle con velocidad editable `3,0–7,5 km/h`, cinta inclinada `2–9%`, bicicleta MTB con física en watts `12–30 km/h`, pasos extra).
+- **`Gym`:** Tracker Torso/Pierna A-B con reloj global flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, peso de trabajo persistente por ejercicio, progresión automática (tope de reps + RIR 1-2 → sube el salto real de la máquina; si no, +1 rep), override manual “Subir la próxima”, auditoría local con copia para Gemini y puente de importación `FORMA_IMPORT_V1`.
+- **`NEAT`:** Simulador y acumulador diario por actividad (calle con velocidad editable `3,0-7,5 km/h`, cinta con velocidad `3,0-7,5 km/h` e inclinación `2-9%` bajo física Looney et al. 2019, bicicleta MTB con física en watts `12-30 km/h`, pasos extra).
 - **`Meals`:** Calculadora `Crudo ↔ Cocido` con Modo Papa/Unidad Testigo + factores editables, reemplazos parciales/equivalencias (`Turrón ↔ Avena` y matriz oficial), sumador de extras de fin de semana con impacto semanal y referencia offline del menú diario.
 - **Compatibilidad de rutas:** Mantener accesibles `/neat/` y `/gym/` para marcadores previos de iOS Safari.
 

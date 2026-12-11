@@ -6,6 +6,7 @@
   const LOGS_KEY = 'sm_neat_v7_2_logs';
   const DEFAULT_WEIGHT = 72.7;
   const DEFAULT_STREET_SPEED = 5.0;
+  const DEFAULT_INCLINE_SPEED = 5.0;
   const DEFAULT_BIKE_SPEED = 20;
 
   const fmtInt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
@@ -13,9 +14,9 @@
   const fmtSpeed = (v) => (Number.isInteger(v) ? fmtInt.format(v) : fmtDec.format(v));
 
   const PRESETS = {
-    gym: { street: 20, inclineMin: 35, grade: 6, bike: 0 },
-    rest: { street: 30, inclineMin: 40, grade: 6, bike: 0 },
-    incline: { street: 0, inclineMin: 55, grade: 6, bike: 0 },
+    gym: { street: 20, inclineMin: 35, inclineSpeed: 5, grade: 6, bike: 0 },
+    rest: { street: 30, inclineMin: 40, inclineSpeed: 5, grade: 6, bike: 0 },
+    incline: { street: 0, inclineMin: 55, inclineSpeed: 5, grade: 6, bike: 0 },
     bike: { street: 0, inclineMin: 0, grade: 6, bike: 45, bikeSpeed: 20 }
   };
 
@@ -23,6 +24,7 @@
   const streetEl = document.getElementById('in-street');
   const streetSpeedEl = document.getElementById('in-street-speed');
   const inclineMinEl = document.getElementById('in-incline-min');
+  const inclineSpeedEl = document.getElementById('in-incline-speed');
   const gradeEl = document.getElementById('in-grade');
   const bikeEl = document.getElementById('in-bike');
   const bikeSpeedEl = document.getElementById('in-bike-speed');
@@ -93,13 +95,22 @@
   }
 
   // ==================== FÍSICA NEAT v7.1 ====================
-  function calcStreetWalkRate(weight, speedKmh) {
-    const scale = weight / 72.5;
+  // Caminata: Looney et al. (2019) — LCDA. EE en W/kg (incluye 1,44 W/kg de pie);
+  // única ecuación para calle (G = 0) y cinta (G = inclinación en %).
+  // kcal/min = EE * peso * 60/4184.
+  function calcWalkRate(weight, speedKmh, gradePct = 0) {
+    const S = speedKmh / 3.6;
+    const G = gradePct;
+    const phi = G === 0 ? 0 : (1 - Math.pow(1.05, 1 - Math.pow(1.1, G + 32)));
+    const eeWkg = 1.44 + 1.94 * Math.pow(S, 0.43) + 0.24 * Math.pow(S, 4) + 0.34 * S * G * phi;
+    const kcalPerMin = eeWkg * weight * (60 / 4184);
     const restKcalPerMin = (3.5 * weight) / 200;
-    const extraSpeed = Math.max(0, speedKmh - 5.0);
-    const kcalPerMin = restKcalPerMin + scale * (0.66425 * speedKmh + 0.14 * extraSpeed * extraSpeed);
     const mets = restKcalPerMin > 0 ? kcalPerMin / restKcalPerMin : 0;
-    return { kcalPerMin, mets };
+    return { kcalPerMin, mets, eeWkg };
+  }
+
+  function calcStreetWalkRate(weight, speedKmh) {
+    return calcWalkRate(weight, speedKmh, 0);
   }
 
   function calcMtbBikeRate(weight, speedKmh) {
@@ -114,9 +125,8 @@
   }
 
   function calcActivityMetrics(type, weight, params) {
-    const scale = weight / 72.5;
     const restKcalPerMin = (3.5 * weight) / 200;
-    const target10kKcal = 418 * scale;
+    const target10kKcal = calcWalkRate(weight, 5.0, 0).kcalPerMin * 91;
 
     if (type === 'street') {
       const minutes = params.minutes || 0;
@@ -142,17 +152,19 @@
     if (type === 'incline') {
       const minutes = params.minutes || 0;
       const grade = params.grade || 6;
-      const rate = (4.59 + 0.415 * grade) * scale;
-      const kcalGross = minutes * rate;
+      const speedKmh = params.speedKmh || DEFAULT_INCLINE_SPEED;
+      const rate = calcWalkRate(weight, speedKmh, grade);
+      const kcalGross = minutes * rate.kcalPerMin;
       const kcalNet = Math.max(0, kcalGross - minutes * restKcalPerMin);
-      const km = (minutes * 5) / 60;
+      const km = (minutes * speedKmh) / 60;
       const steps = Math.round((kcalGross / target10kKcal) * 10000);
       return {
         type: 'incline',
-        label: `Cinta ${grade}%`,
-        detail: `${minutes} min · 5 km/h · ${fmtDec.format(km)} km`,
+        label: `Cinta ${fmtSpeed(speedKmh)} km/h · ${grade}%`,
+        detail: `${minutes} min · ${fmtSpeed(speedKmh)} km/h · ${grade}% · ${fmtDec.format(km)} km`,
         minutes,
         km,
+        speedKmh,
         grade,
         kcalGross,
         kcalNet,
@@ -207,14 +219,15 @@
     return step < 1 ? Math.round(snapped * 10) / 10 : Math.round(snapped);
   }
 
-  function detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed) {
+  function detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed, inclineSpeed) {
     for (const [key, p] of Object.entries(PRESETS)) {
       if (
         p.street === streetMin &&
         p.inclineMin === inclineMin &&
         p.grade === grade &&
         p.bike === bikeMin &&
-        (p.bikeSpeed === undefined || p.bikeSpeed === bikeSpeed)
+        (p.bikeSpeed === undefined || p.bikeSpeed === bikeSpeed) &&
+        (p.inclineSpeed === undefined || p.inclineSpeed === inclineSpeed)
       ) {
         return key;
       }
@@ -236,6 +249,7 @@
       street: parseFloat(streetEl.value),
       streetSpeed: parseFloat(streetSpeedEl.value),
       inclineMin: parseFloat(inclineMinEl.value),
+      inclineSpeed: parseFloat(inclineSpeedEl.value),
       grade: parseFloat(gradeEl.value),
       bike: parseFloat(bikeEl.value),
       bikeSpeed: parseFloat(bikeSpeedEl.value),
@@ -263,6 +277,7 @@
     if (saved && typeof saved === 'object') {
       weightEl.value = clampToInput(weightEl, saved.weight, DEFAULT_WEIGHT);
       streetSpeedEl.value = clampToInput(streetSpeedEl, saved.streetSpeed, DEFAULT_STREET_SPEED);
+      inclineSpeedEl.value = clampToInput(inclineSpeedEl, saved.inclineSpeed, DEFAULT_INCLINE_SPEED);
       bikeSpeedEl.value = clampToInput(bikeSpeedEl, saved.bikeSpeed, DEFAULT_BIKE_SPEED);
 
       if (saved.preset && PRESETS[saved.preset]) {
@@ -272,6 +287,7 @@
         gradeEl.value = p.grade;
         bikeEl.value = p.bike;
         if (p.streetSpeed !== undefined) streetSpeedEl.value = p.streetSpeed;
+        if (p.inclineSpeed !== undefined) inclineSpeedEl.value = p.inclineSpeed;
         if (p.bikeSpeed !== undefined) bikeSpeedEl.value = p.bikeSpeed;
       } else {
         streetEl.value = clampToInput(streetEl, saved.street, PRESETS.gym.street);
@@ -284,6 +300,7 @@
       streetEl.value = PRESETS.gym.street;
       streetSpeedEl.value = DEFAULT_STREET_SPEED;
       inclineMinEl.value = PRESETS.gym.inclineMin;
+      inclineSpeedEl.value = DEFAULT_INCLINE_SPEED;
       gradeEl.value = PRESETS.gym.grade;
       bikeEl.value = PRESETS.gym.bike;
       bikeSpeedEl.value = DEFAULT_BIKE_SPEED;
@@ -529,17 +546,17 @@
     const streetMin = parseFloat(streetEl.value);
     const streetSpeed = parseFloat(streetSpeedEl.value);
     const inclineMin = parseFloat(inclineMinEl.value);
+    const inclineSpeed = parseFloat(inclineSpeedEl.value);
     const grade = parseFloat(gradeEl.value);
     const bikeMin = parseFloat(bikeEl.value);
     const bikeSpeed = parseFloat(bikeSpeedEl.value);
 
-    const scale = weight / 72.5;
     const restKcalPerMin = (3.5 * weight) / 200;
 
-    const streetMetrics = calcStreetWalkRate(weight, streetSpeed);
+    const streetMetrics = calcWalkRate(weight, streetSpeed, 0);
     const streetKcal = streetMin * streetMetrics.kcalPerMin;
-    const inclineRate = (4.59 + 0.415 * grade) * scale;
-    const inclineKcal = inclineMin * inclineRate;
+    const inclineMetrics = calcWalkRate(weight, inclineSpeed, grade);
+    const inclineKcal = inclineMin * inclineMetrics.kcalPerMin;
     const bikeMetrics = calcMtbBikeRate(weight, bikeSpeed);
     const bikeKcal = bikeMin * bikeMetrics.kcalPerMin;
 
@@ -547,9 +564,9 @@
     const totalMin = streetMin + inclineMin + bikeMin;
     const netKcal = Math.max(0, totalKcal - (totalMin * restKcalPerMin));
 
-    const target10kKcal = 418 * scale;
+    const target10kKcal = calcWalkRate(weight, 5.0, 0).kcalPerMin * 91;
     const eqSteps = Math.round((totalKcal / target10kKcal) * 10000);
-    const totalKm = (streetMin * streetSpeed + inclineMin * 5 + bikeMin * bikeSpeed) / 60;
+    const totalKm = (streetMin * streetSpeed + inclineMin * inclineSpeed + bikeMin * bikeSpeed) / 60;
 
     document.getElementById('val-weight').textContent = `${fmtDec.format(weight)} kg`;
     document.getElementById('val-street').textContent = `${streetMin} min`;
@@ -557,6 +574,9 @@
     document.getElementById('leg-street-speed').textContent = fmtSpeed(streetSpeed);
     document.getElementById('hint-street-rate').textContent = `${fmtDec.format(streetMetrics.kcalPerMin)} kcal/min · ${fmtDec.format(streetMetrics.mets)} METs`;
     document.getElementById('val-incline-min').textContent = `${inclineMin} min`;
+    document.getElementById('val-incline-speed').textContent = `${fmtSpeed(inclineSpeed)} km/h`;
+    document.getElementById('leg-incline-speed').textContent = fmtSpeed(inclineSpeed);
+    document.getElementById('hint-incline-rate').textContent = `${fmtDec.format(inclineMetrics.kcalPerMin)} kcal/min · ${fmtDec.format(inclineMetrics.mets)} METs`;
     document.getElementById('val-grade').textContent = `${grade}%`;
     document.getElementById('val-bike').textContent = `${bikeMin} min`;
     document.getElementById('val-bike-speed').textContent = `${fmtSpeed(bikeSpeed)} km/h`;
@@ -617,7 +637,7 @@
       ? `+ Agregar todo lo calculado a hoy (+${fmtInt.format(eqSteps)} pasos)`
       : '+ Agregar todo lo calculado a hoy';
 
-    const activePreset = detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed);
+    const activePreset = detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed, inclineSpeed);
     syncPresetButtons(activePreset);
     if (persist) saveSliderState(activePreset);
   }
@@ -1139,9 +1159,10 @@
   document.getElementById('btn-add-incline').addEventListener('click', () => {
     const w = parseFloat(weightEl.value);
     const m = parseFloat(inclineMinEl.value);
+    const sp = parseFloat(inclineSpeedEl.value);
     const g = parseFloat(gradeEl.value);
     if (m <= 0) return;
-    addActivityToDraft(calcActivityMetrics('incline', w, { minutes: m, grade: g }));
+    addActivityToDraft(calcActivityMetrics('incline', w, { minutes: m, grade: g, speedKmh: sp }));
   });
 
   document.getElementById('btn-add-bike').addEventListener('click', () => {
@@ -1157,12 +1178,13 @@
     const st = parseFloat(streetEl.value);
     const stSp = parseFloat(streetSpeedEl.value);
     const inc = parseFloat(inclineMinEl.value);
+    const incSp = parseFloat(inclineSpeedEl.value);
     const gr = parseFloat(gradeEl.value);
     const bk = parseFloat(bikeEl.value);
     const sp = parseFloat(bikeSpeedEl.value);
     const added = [];
     if (st > 0) added.push(calcActivityMetrics('street', w, { minutes: st, speedKmh: stSp }));
-    if (inc > 0) added.push(calcActivityMetrics('incline', w, { minutes: inc, grade: gr }));
+    if (inc > 0) added.push(calcActivityMetrics('incline', w, { minutes: inc, grade: gr, speedKmh: incSp }));
     if (bk > 0) added.push(calcActivityMetrics('bike', w, { minutes: bk, speedKmh: sp }));
     if (!added.length) return;
     for (const item of added) {
@@ -1224,12 +1246,13 @@
       gradeEl.value = p.grade;
       bikeEl.value = p.bike;
       if (p.streetSpeed !== undefined) streetSpeedEl.value = p.streetSpeed;
+      if (p.inclineSpeed !== undefined) inclineSpeedEl.value = p.inclineSpeed;
       if (p.bikeSpeed !== undefined) bikeSpeedEl.value = p.bikeSpeed;
       updateCalc(true);
     });
   });
 
-  [weightEl, streetEl, streetSpeedEl, inclineMinEl, gradeEl, bikeEl, bikeSpeedEl].forEach((el) => {
+  [weightEl, streetEl, streetSpeedEl, inclineMinEl, inclineSpeedEl, gradeEl, bikeEl, bikeSpeedEl].forEach((el) => {
     el.addEventListener('input', () => updateCalc(true));
   });
 

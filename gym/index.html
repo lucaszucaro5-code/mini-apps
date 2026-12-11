@@ -656,6 +656,45 @@
       font-weight: 700;
       color: var(--on-surface-variant);
     }
+    .progression-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .progression-toggle {
+      flex: 1 1 auto;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: var(--r-m);
+      border: 1px solid var(--border);
+      background: var(--surface-bright);
+      color: var(--on-surface);
+      font-size: 12.5px;
+      font-weight: 750;
+      cursor: pointer;
+      text-align: left;
+    }
+    .progression-toggle.active {
+      background: var(--positive-container);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    .progression-toggle:active {
+      transform: scale(0.98);
+    }
+    .progression-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    .progression-criterion {
+      flex-basis: 100%;
+      font-size: 11px;
+      line-height: 1.3;
+      color: var(--on-surface-variant);
+    }
     .mode-pills {
       display: flex;
       gap: 4px;
@@ -1269,6 +1308,187 @@
       min-width: 140px;
       font-size: 12.5px;
     }
+
+    /* Audit view */
+    .audit-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .audit-toolbar .big-btn {
+      margin-left: auto;
+    }
+    .audit-toolbar .tiny-btn.active {
+      background: var(--btn-primary);
+      color: var(--on-primary);
+      border-color: transparent;
+    }
+    .audit-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--r-m);
+      background: var(--surface-bright);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .audit-semaforo {
+      width: 18px;
+      height: 18px;
+      border-radius: var(--r-full);
+      flex: 0 0 auto;
+    }
+    .audit-semaforo.verde { background: var(--positive); }
+    .audit-semaforo.amarillo { background: var(--warn); }
+    .audit-semaforo.rojo { background: var(--error); }
+    .audit-summary-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .audit-summary-sub {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .audit-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--on-surface-variant);
+      margin: 14px 0 6px;
+    }
+    .audit-finding {
+      padding: 9px 10px;
+      border-radius: var(--r-s);
+      background: var(--surface-bright);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      margin-bottom: 6px;
+    }
+    .audit-finding.good { border-left-color: var(--positive); }
+    .audit-finding.warn { border-left-color: var(--warn); }
+    .audit-finding.info { border-left-color: var(--primary); }
+    .audit-finding-title {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .audit-finding-detail {
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .audit-action-btn {
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: var(--r-s);
+      border: 1px solid var(--primary);
+      background: var(--accent-container);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .audit-empty {
+      padding: 18px;
+      text-align: center;
+      border-radius: var(--r-m);
+      border: 1px dashed var(--border);
+      color: var(--on-surface-variant);
+      font-size: 12.5px;
+    }
+    .audit-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .audit-data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      margin-top: 6px;
+    }
+    .audit-data-table th,
+    .audit-data-table td {
+      text-align: left;
+      padding: 5px 4px;
+      border-bottom: 0.5px solid var(--border);
+      vertical-align: top;
+    }
+    .audit-data-table th {
+      color: var(--on-surface-variant);
+      font-weight: 700;
+    }
+
+    /* Gemini import */
+    .import-help {
+      font-size: 12.5px;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+      margin: 0 0 8px;
+    }
+    .import-textarea {
+      width: 100%;
+      min-height: 170px;
+      padding: 10px;
+      border-radius: var(--r-m);
+      border: 1px solid var(--border);
+      background: var(--surface-dim);
+      color: var(--on-surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      line-height: 1.35;
+      resize: vertical;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .import-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .import-preview {
+      margin-top: 10px;
+    }
+    .import-change {
+      padding: 8px 10px;
+      border-radius: var(--r-s);
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      margin-bottom: 5px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .import-change.ok { border-left-color: var(--positive); }
+    .import-change.warn { border-left-color: var(--warn); }
+    .import-change.info { border-left-color: var(--primary); }
+    .import-change strong { font-weight: 800; }
+    .import-session-toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--on-surface-variant);
+      margin-top: 10px;
+    }
+    .import-session-toggle input {
+      width: 18px;
+      height: 18px;
+    }
+    .import-actions {
+      margin-top: 10px;
+    }
+    .big-btn:disabled,
+    .progression-toggle:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
   </style>
 </head>
 <body>
@@ -1374,7 +1594,8 @@
         <pre class="keep-preview" id="keep-preview"></pre>
         <div class="export-btns">
           <button class="big-btn primary" id="copy-keep-btn" type="button">📋 Copiar para Keep</button>
-          <button class="big-btn" id="copy-audit-btn" type="button">🤖 Auditoría 19 hs</button>
+          <button class="big-btn" id="open-audit-btn" type="button">🔎 Auditar entrenamiento</button>
+          <button class="big-btn" id="open-import-btn" type="button">📥 Importar de Gemini</button>
           <button class="big-btn positive full" id="finish-workout-btn" type="button">💾 Finalizar y Guardar Sesión en Historial</button>
         </div>
       </section>
@@ -1396,6 +1617,30 @@
         </div>
       </div>
       <div id="history-list"></div>
+    </section>
+
+    <!-- Audit View -->
+    <section id="audit-view" style="display:none;">
+      <div class="day-banner">
+        <div>
+          <h2>🔎 Auditoría de Entrenamiento</h2>
+          <p>Revisa cumplimiento, progresión, volumen y saltos de máquina.</p>
+        </div>
+        <div class="day-actions">
+          <button class="hud-btn" id="audit-back-btn" type="button">‹ Volver</button>
+        </div>
+      </div>
+      <div class="audit-toolbar">
+        <button class="tiny-btn audit-scope active" data-scope="last" type="button">Última sesión</button>
+        <button class="tiny-btn audit-scope" data-scope="week" type="button">Esta semana</button>
+        <button class="tiny-btn audit-scope" data-scope="4w" type="button">4 semanas</button>
+        <button class="big-btn primary" id="run-audit-btn" type="button">Auditar ahora</button>
+      </div>
+      <div id="audit-report"></div>
+      <div class="audit-actions">
+        <button class="big-btn" id="copy-audit-dossier-btn" type="button">📋 Copiar para Gemini</button>
+        <button class="big-btn" id="open-import-audit-btn" type="button">📥 Importar de Gemini</button>
+      </div>
     </section>
   </main>
 
@@ -1472,6 +1717,33 @@
     </div>
   </div>
 
+  <!-- Import from Gemini Modal -->
+  <div class="modal-backdrop" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="import-title">📥 Importar de Gemini</h3>
+        <button class="hud-btn" id="close-import-btn" type="button">Cerrar ✕</button>
+      </div>
+      <p class="import-help">
+        Pegá el bloque <strong>FORMA_IMPORT_V1</strong> que te devuelva Gemini. También acepta el formato Keep de Forma.
+        La app muestra la vista previa y recién aplica cuando tocás el botón.
+      </p>
+      <textarea class="import-textarea" id="import-text" rows="9" spellcheck="false" placeholder="FORMA_IMPORT_V1&#10;fecha: 2026-12-10&#10;sesion: torso_b&#10;peso: 70,5&#10;press_inclinado_multi: 45 | 8,8,7 | Multipower (30°)"></textarea>
+      <div class="import-toolbar">
+        <button class="big-btn" id="copy-import-prompt-btn" type="button">📋 Copiar pedido para Gemini</button>
+        <button class="big-btn primary" id="preview-import-btn" type="button">👁 Vista previa</button>
+      </div>
+      <div class="import-preview" id="import-preview"></div>
+      <label class="import-session-toggle">
+        <input type="checkbox" id="import-create-session" checked>
+        Crear/actualizar la sesión en el Historial si el bloque trae fecha y día
+      </label>
+      <div class="import-actions">
+        <button class="big-btn positive full" id="apply-import-btn" type="button" disabled>Aplicar cambios</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -1482,10 +1754,7 @@
       const QUICK_NOTES = [
         { key: 'straps', label: '🔗 Con Straps', text: 'Con Straps' },
         { key: 'clean', label: '✅ Técnica limpia', text: 'Técnica limpia' },
-        { key: 'up', label: '🔼 Subir peso próx.', text: 'Subir peso próxima' },
-        { key: 'hold', label: '🎯 Mantener peso', text: 'Mantener peso' },
-        { key: 'neck', label: '⚠️ Tensión cuello', text: 'Alerta tensión cuello/trapecio' },
-        { key: 'bit', label: '🦵 Rodilla / BIT ok', text: 'Rodilla/BIT sin molestias' }
+        { key: 'neck', label: '⚠️ Tensión cuello', text: 'Alerta tensión cuello/trapecio' }
       ];
 
       const RIR_OPTIONS = ['0', '1', '1-2', '2', '3', 'Control'];
@@ -1931,6 +2200,25 @@
             { name: 'Con Mancuerna', mode: 'per_side', weight: 10, step: 2.5 }
           ]
         },
+        gemelo_multipower: {
+          id: 'gemelo_multipower',
+          name: 'Gemelo Parado en Multipower (Agarre desde Abajo)',
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [12, 12, 12, 12],
+          defaultWeight: 0,
+          defaultMode: 'total',
+          step: 3.5,
+          equipType: 'multipower (+1,75 kg/lado)',
+          defaultRir: '1-2',
+          restSec: 90,
+          badges: ['🛡️ Barra desde abajo', 'Sin apoyar en cuello', 'Pausa 2 s abajo'],
+          cue: 'Barra a la altura de la cadera, agarrada desde abajo como si fueran mancuernas; nunca apoyar la barra en el cuello. Subir con pausa estricta de 2 s en el estiramiento de abajo.',
+          refS7: 'Nuevo · peso inicial a definir por Lucas',
+          variants: [
+            { name: 'Barra desde abajo', mode: 'total', weight: 0, step: 3.5 }
+          ]
+        },
         hiperextensiones: {
           id: 'hiperextensiones',
           name: 'Hiperextensiones en Banco a 45°',
@@ -2012,6 +2300,27 @@
             { name: 'Máquina Cinturón', mode: 'total', weight: 25, step: 5 },
             { name: 'Con Barra', mode: 'total', weight: 40, step: 5 },
             { name: 'Unilateral', mode: 'bodyweight', weight: 0, step: 2.5 }
+          ]
+        },
+        puente_gluteos: {
+          id: 'puente_gluteos',
+          name: 'Puente de Glúteos en Colchoneta con Mancuerna',
+          repMin: 10,
+          repMax: 10,
+          defaultSets: [10, 10, 10, 10],
+          defaultWeight: 22.5,
+          defaultMode: 'total',
+          step: 2.5,
+          equipType: 'mancuerna',
+          defaultRir: '1-2',
+          restSec: 90,
+          badges: ['Pausa 1 s arriba', 'Mancuerna sobre cadera'],
+          cue: 'Espalda alta apoyada en la colchoneta, mentón recogido y lumbar neutra. Mancuerna sobre la cadera, empujar con los talones y sostener 1 s arriba sin arquear la espalda.',
+          refS7: 'S11: 22,5 kg · 4×10',
+          variants: [
+            { name: 'Mancuerna sobre cadera', mode: 'total', weight: 22.5, step: 2.5 },
+            { name: 'Peso corporal', mode: 'bodyweight', weight: 0, step: 2.5 },
+            { name: 'Con Barra', mode: 'total', weight: 40, step: 3.5 }
           ]
         },
         elev_pierna_tobillera: {
@@ -2147,7 +2456,7 @@
             { order: '2', catId: 'step_down', variantIdx: 0 },
             { order: '3', catId: 'sillon_cuads', variantIdx: 0 },
             { order: '4', catId: 'femoral_sentado', variantIdx: 0 },
-            { order: '5', catId: 'gemelos_step', variantIdx: 0 },
+            { order: '5', catId: 'gemelo_multipower', variantIdx: 0 },
             { order: '6', catId: 'hiperextensiones', variantIdx: 0 },
             { order: '7A', catId: 'crunch_maquina', variantIdx: 0 },
             { order: '7B', catId: 'deadbug', variantIdx: 0 }
@@ -2156,19 +2465,19 @@
         torso_b: {
           id: 'torso_b',
           title: 'Jueves — Torso B',
-          subtitle: 'Sistema Maestro · Remo antes del Jalón + Straps obligatorios',
+          subtitle: 'Sistema Maestro · Dominadas antes del Remo + Straps obligatorios',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
-            { order: '1', catId: 'press_inclinado_multi', variantIdx: 0 },
-            { order: '2', catId: 'elev_laterales_polea', variantIdx: 1 },
-            { order: '3', catId: 'remo_esternal', variantIdx: 0, refOverride: 'S7: 52 kg · 3×12-8-8 → Objetivo: 52 kg · 3×12 parejo (antes del Jalón + straps)' },
-            { order: '4', catId: 'cruces_polea_baja', variantIdx: 0 },
-            { order: '5', catId: 'jalon_pecho', variantIdx: 0, setsOverride: [12, 12, 12], refOverride: 'S7: 66 kg · 3×12 (Consolidación con straps)' },
-            { order: '6A', catId: 'curl_polea_atras', variantIdx: 0 },
-            { order: '6B', catId: 'curl_martillo', variantIdx: 0, refOverride: 'S7: 10 kg c/u · 2×10-10 (Completa 4 series semanales)' },
-            { order: '7A', catId: 'triceps_polea_alta', variantIdx: 1, setsOverride: [10, 10, 10], weightOverride: 40, restOverride: 75, refOverride: 'S7: 40 kg · 4×10-10-8-7 → Objetivo: 40 kg · 3×10 parejo' },
-            { order: '7B', catId: 'triceps_sobre_cabeza', variantIdx: 0 },
-            { order: '8', catId: 'deltoides_post', variantIdx: 0 }
+            { order: '1', catId: 'press_inclinado_multi', variantIdx: 0, setsOverride: [8, 8, 8], repMinOverride: 8, repMaxOverride: 8, refOverride: 'S11: 45 kg en discos · 3×8-8-6 → Objetivo: 45 kg · 3×8 parejo (al consolidar 3×10 sube a 48,5 kg)' },
+            { order: '2', catId: 'elev_laterales_polea', variantIdx: 1, setsOverride: [11, 11, 11, 11], refOverride: 'S11: 10 kg · 4×10 → Objetivo: 10 kg · 4×11 parejo' },
+            { order: '3', catId: 'dominadas', variantIdx: 1, setsOverride: [8, 8, 8], repMinOverride: 5, repMaxOverride: 8, badgesOverride: ['🔗 Usar Straps', '🛡️ Doble mentón firme'], refOverride: 'Nuevo en Puesto #3 · reemplaza Jalón 66 kg de S11 → Objetivo: peso corporal 3×5-8 (o 2×4 + 1 serie Jalón 66 kg)' },
+            { order: '4', catId: 'cruces_polea_baja', variantIdx: 0, setsOverride: [11, 11, 11], refOverride: 'S11: 10 kg/lado · 3×10 → Objetivo: 10 kg/lado · 3×11 parejo' },
+            { order: '5', catId: 'remo_esternal', variantIdx: 0, setsOverride: [11, 11, 11], repMinOverride: 10, repMaxOverride: 12, refOverride: 'S11: 52 kg · 12-8-8 → Objetivo: 52 kg · 3×10-12 parejo (Puesto #5 + straps)' },
+            { order: '6A', catId: 'curl_polea_atras', variantIdx: 0, refOverride: 'S11: 10 a 12,5 kg · 3×10-12 (o Barra W estrecho 3×9 con 5 kg/l)' },
+            { order: '6B', catId: 'curl_martillo', variantIdx: 0, refOverride: 'S11: 10 kg c/u · 2×10 → Objetivo: 10 kg c/u · 2×10 (braquial + antebrazo)' },
+            { order: '7A', catId: 'triceps_polea_alta', variantIdx: 1, setsOverride: [10, 10, 10], weightOverride: 40, restOverride: 75, refOverride: 'S11: 40 kg · 10-10-8-7 → Objetivo: 40 kg · 3×10 parejo' },
+            { order: '7B', catId: 'triceps_sobre_cabeza', variantIdx: 0, refOverride: 'Nuevo complemento · 15-20 kg · 2×12 (estiramiento cabeza larga)' },
+            { order: '8', catId: 'deltoides_post', variantIdx: 0, setsOverride: [12, 12, 12], refOverride: 'S11: 15 kg · 2×12 → Objetivo: 3×12 parejo' }
           ]
         },
         pierna_b: {
@@ -2178,7 +2487,7 @@
           exercises: [
             { order: '0', catId: 'chin_tuck' },
             { order: '1', catId: 'prensa_45', variantIdx: 0, refOverride: 'Vie S7: 75 kg · 4×9 → Objetivo: 75 kg · 4×10 parejo (o 78,5 kg · 4×8)' },
-            { order: '2', catId: 'hip_thrust_cinturon', variantIdx: 0 },
+            { order: '2', catId: 'puente_gluteos', variantIdx: 0 },
             { order: '3', catId: 'femoral_sentado', variantIdx: 0 },
             { order: '4', catId: 'elev_pierna_tobillera', variantIdx: 0 },
             { order: '5', catId: 'soleo_sentado', variantIdx: 0 },
@@ -2222,6 +2531,11 @@
           weightMode: mode,
           weightEdited: false,
           perSetWeight: false,
+          workingWeight: weight,
+          userWeight: false,
+          nextWeightPending: false,
+          nextSetWeights: null,
+          progressionMark: false,
           step: variantObj.step !== undefined ? variantObj.step : cat.step,
           equipType: cat.equipType || 'libre',
           repMin: spec.repMinOverride || cat.repMin || 8,
@@ -2315,6 +2629,10 @@
           const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('posicion 7'));
           if (idx >= 0) return idx;
         }
+        if (cat.id === 'dominadas' && (nName.includes('prona') || nExpr.includes('prona'))) {
+          const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('prono'));
+          if (idx >= 0) return idx;
+        }
         if (cat.id === 'triceps_polea_alta' && (nName.includes('barra plana') || nExpr.includes('barra plana'))) {
           const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('barra plana'));
           if (idx >= 0) return idx;
@@ -2337,17 +2655,24 @@
         return tpl.exercises.map((spec) => createExerciseInstance(spec));
       }
 
-      function getAutoWeekNumber() {
-        // Semana 1 inició el 21/09/2026 -> 16/11/2026..22/11/2026 = Semana 9
+      function getWeekNumberForDate(d = new Date()) {
+        // Semana 1 inició el 21/09/2026
         const anchor = new Date(2026, 8, 21, 0, 0, 0);
-        const now = new Date();
-        const diffDays = Math.floor((now - anchor) / 86400000);
+        const diffDays = Math.floor((d - anchor) / 86400000);
         return Math.max(1, Math.floor(diffDays / 7) + 1);
+      }
+
+      function getAutoWeekNumber() {
+        return getWeekNumberForDate(new Date());
       }
 
       function getDefaultState() {
         return {
           activeDay: 'torso_a',
+          lastWorkoutDay: 'torso_a',
+          auditReturnDay: 'torso_a',
+          auditScope: 'week',
+          catalogRev: 0,
           exportOnlyDone: false,
           weekOverride: null,
           appliedPlanSig: {},
@@ -2363,7 +2688,38 @@
       }
 
 
-      function migrateSavedState(parsed) {
+      function findHistoryWorkingWeight(ex, hist) {
+        if (!Array.isArray(hist) || !hist.length) return null;
+        let sessionHit = null;
+        let itemHit = null;
+        for (const sess of hist) {
+          const exact = (sess.exercises || []).find((item) => item.catId === ex.catId && item.variant === ex.variant);
+          if (exact) {
+            sessionHit = sess;
+            itemHit = exact;
+            break;
+          }
+        }
+        if (!itemHit) {
+          for (const sess of hist) {
+            const fallback = (sess.exercises || []).find((item) => item.catId === ex.catId);
+            if (fallback) {
+              sessionHit = sess;
+              itemHit = fallback;
+              break;
+            }
+          }
+        }
+        if (!itemHit || !sessionHit) return null;
+        const w = Number(itemHit.weight);
+        if (Number.isFinite(w)) return w;
+        const weights = (itemHit.sets || [])
+          .map((s) => Number(s.weight))
+          .filter((n) => Number.isFinite(n));
+        return weights.length ? Math.max(...weights) : null;
+      }
+
+      function migrateSavedState(parsed, hist) {
         const days = parsed.days || {};
         Object.keys(days).forEach((dk) => {
           (days[dk] || []).forEach((ex) => {
@@ -2375,20 +2731,45 @@
               ex.isBack = !!cat.isBack;
               if (ex.isUnilateral === undefined) ex.isUnilateral = !!cat.isUnilateral;
             }
+            if (ex.perSetWeight === undefined) ex.perSetWeight = false;
+            if (ex.progressionMark === undefined) ex.progressionMark = false;
+            if (ex.nextWeightPending === undefined) ex.nextWeightPending = false;
+            if (ex.nextSetWeights === undefined) ex.nextSetWeights = null;
+
+            const inProgress = !!ex.weightEdited || (ex.sets || []).some((s) => s.done || s.doneL || s.doneR);
+            if (inProgress) {
+              if (ex.workingWeight === undefined) ex.workingWeight = Number(ex.weight) || 0;
+              ex.userWeight = true;
+            } else if (ex.userWeight !== true) {
+              const histWeight = findHistoryWorkingWeight(ex, hist);
+              if (histWeight !== null) {
+                ex.workingWeight = histWeight;
+                ex.userWeight = true;
+                ex.weight = histWeight;
+                (ex.sets || []).forEach((s) => { s.weight = histWeight; });
+              } else if (ex.workingWeight === undefined) {
+                ex.workingWeight = Number(ex.weight) || 0;
+                ex.userWeight = false;
+              }
+            }
+
+            if (ex.workingWeight === undefined) ex.workingWeight = Number(ex.weight) || 0;
+            if (ex.userWeight === undefined) ex.userWeight = false;
             (ex.sets || []).forEach((s) => {
               if (s.doneL === undefined) s.doneL = !!s.done;
               if (s.doneR === undefined) s.doneR = !!s.done;
+              if (!Number.isFinite(Number(s.weight))) s.weight = Number(ex.weight) || 0;
             });
           });
         });
       }
 
-      function loadState() {
+      function loadState(hist = []) {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return getDefaultState();
           const parsed = JSON.parse(raw);
-          migrateSavedState(parsed);
+          migrateSavedState(parsed, hist);
           const def = getDefaultState();
           return {
             ...def,
@@ -2447,8 +2828,8 @@
         } catch (_) {}
       }
 
-      let state = loadState();
       let history = loadHistory();
+      let state = loadState(history);
 
       // ============================================================
       // 3. HELPERS (FORMAT, OVERLOAD DELTA, HISTORY GHOST)
@@ -2562,7 +2943,8 @@
         dayIds.forEach((dk) => {
           const list = (state.days && state.days[dk]) || [];
           list.forEach((ex) => {
-            if (ex.weightEdited || (ex.sets || []).some((s) => s.done)) return;
+            if (ex.userWeight === true) return;
+            if (ex.weightEdited || (ex.sets || []).some((s) => s.done || s.doneL || s.doneR)) return;
 
             let bestSource = null;
             for (const otherDk of allDayKeys) {
@@ -2570,31 +2952,215 @@
               const match = ((state.days && state.days[otherDk]) || []).find((other) =>
                 other.catId === ex.catId &&
                 other.variant === ex.variant &&
-                (other.weightEdited || (other.sets || []).some((s) => s.done))
+                other.userWeight === true
               );
               if (match) {
-                bestSource = { weight: match.weight, weightMode: match.weightMode };
+                bestSource = {
+                  weight: match.workingWeight !== undefined ? match.workingWeight : match.weight,
+                  weightMode: match.weightMode
+                };
                 break;
               }
             }
 
-            if (!bestSource) {
-              const planEx = planBaselineFor(ex, dk);
-              if (planEx && (planEx.target_weight_kg !== null && planEx.target_weight_kg !== undefined || planEx.weight_mode === 'bodyweight')) {
-                const resolvedMode = normalizeWeightMode(planEx.weight_mode, ex.weightMode);
-                const resolvedWeight = extractPlanWeight(planEx, ex.weight, resolvedMode);
-                bestSource = { weight: resolvedWeight, weightMode: resolvedMode };
-              }
-            }
-
-            if (bestSource && bestSource.weight !== undefined && Number(bestSource.weight) !== Number(ex.weight)) {
+            if (bestSource && bestSource.weight !== undefined && Number.isFinite(Number(bestSource.weight))) {
               const w = Number(bestSource.weight);
               ex.weight = w;
+              ex.workingWeight = w;
+              ex.userWeight = true;
               if (bestSource.weightMode) ex.weightMode = bestSource.weightMode;
               (ex.sets || []).forEach((s) => { s.weight = w; });
             }
           });
         });
+      }
+
+      function getExerciseUsedWeight(ex) {
+        const ws = (ex.sets || []).map((s) => Number(s.weight)).filter((n) => Number.isFinite(n));
+        if (ex.perSetWeight && ws.length) return Math.max(...ws);
+        const w = Number(ex.weight);
+        return Number.isFinite(w) ? w : (ws.length ? Math.max(...ws) : 0);
+      }
+
+      function computeNextTarget(ex) {
+        const step = Number(ex.step) || 0;
+        const usedWeight = getExerciseUsedWeight(ex);
+        const repMin = Number(ex.repMin) || 8;
+        const repMax = Number(ex.repMax) || 12;
+        const sets = ex.sets || [];
+        const doneSets = sets.filter((s) => s.done || (s.doneL && s.doneR));
+        const allDone = sets.length > 0 && doneSets.length === sets.length;
+        const reps = doneSets.map((s) => Number(s.reps) || 0);
+        const minReps = reps.length ? Math.min(...reps) : null;
+        const allAtTop = allDone && reps.length > 0 && reps.every((r) => r >= repMax);
+        const rirValue = parseRirValue(ex.rir);
+        const goodRir = rirValue !== null && rirValue >= 1 && rirValue <= 2;
+        const forceRaise = !!ex.progressionMark && step > 0;
+        const isBodyweight = ex.weightMode === 'bodyweight';
+        const canAddLoad = step > 0 && (usedWeight > 0 || isBodyweight);
+
+        let nextWeight = usedWeight;
+        let nextReps = sets.length ? Number(sets[0].reps) : repMin;
+        let raised = false;
+
+        if (forceRaise || (allAtTop && goodRir && canAddLoad)) {
+          nextWeight = Math.round((usedWeight + step) * 100) / 100;
+          nextReps = repMin;
+          raised = true;
+        } else if (allAtTop) {
+          nextReps = repMax;
+        } else if (minReps !== null) {
+          nextReps = Math.min(repMax, Math.max(repMin, minReps + 1));
+        }
+
+        return {
+          weight: nextWeight,
+          reps: nextReps,
+          raised,
+          allAtTop,
+          goodRir,
+          minReps,
+          doneSets: doneSets.length,
+          totalSets: sets.length
+        };
+      }
+
+      function applyPendingWorkingWeights(dayId) {
+        const list = (state.days && state.days[dayId]) || [];
+        let changed = false;
+        list.forEach((ex) => {
+          if (!ex.nextWeightPending) return;
+          if ((ex.sets || []).some((s) => s.done || s.doneL || s.doneR)) return;
+          const w = Number(ex.workingWeight);
+          if (Number.isFinite(w)) {
+            ex.weight = w;
+            if (Array.isArray(ex.nextSetWeights) && ex.nextSetWeights.length === (ex.sets || []).length) {
+              ex.sets.forEach((s, idx) => { s.weight = Number(ex.nextSetWeights[idx]); });
+            } else {
+              (ex.sets || []).forEach((s) => { s.weight = w; });
+            }
+            ex.nextWeightPending = false;
+            ex.nextSetWeights = null;
+            changed = true;
+          }
+        });
+        if (changed) saveState({ silent: true });
+      }
+
+      function removeOrphanHipThrust(list) {
+        if (!Array.isArray(list)) return false;
+        const hipIdx = list.findIndex((ex) => ex.catId === 'hip_thrust_cinturon');
+        const puenteIdx = list.findIndex((ex) => ex.catId === 'puente_gluteos');
+        if (hipIdx < 0 || puenteIdx < 0) return false;
+        const hip = list[hipIdx];
+        const puente = list[puenteIdx];
+        const hipBusy = hip && (hip.sets || []).some((s) => s.done || s.doneL || s.doneR);
+        if (hipBusy) return false;
+        if (puente && !puente.notes && hip && hip.notes) puente.notes = hip.notes;
+        list.splice(hipIdx, 1);
+        return true;
+      }
+
+      function migrateGemelosToMultipower() {
+        const list = state.days && state.days.pierna_a;
+        if (!Array.isArray(list)) return true;
+        const multiIdx = list.findIndex((ex) => ex.catId === 'gemelo_multipower');
+        const stepIdx = list.findIndex((ex) => ex.catId === 'gemelos_step');
+        if (multiIdx >= 0) {
+          const multi = list[multiIdx];
+          multi.weightMode = 'total';
+          multi.step = 3.5;
+          return true;
+        }
+        if (stepIdx >= 0) {
+          const old = list[stepIdx];
+          const stepBusy = (old.sets || []).some((s) => s.done || s.doneL || s.doneR);
+          if (stepBusy) return false;
+          const fresh = createExerciseInstance({ order: old.order, catId: 'gemelo_multipower' });
+          fresh.uid = old.uid;
+          fresh.notes = old.notes || '';
+          fresh.weight = 0;
+          fresh.workingWeight = 0;
+          fresh.userWeight = false;
+          (fresh.sets || []).forEach((s) => { s.weight = 0; });
+          list[stepIdx] = fresh;
+          return true;
+        }
+        let insertAt = list.findIndex((ex) => {
+          const n = Number(String(ex.order || '').replace(/[^\d]/g, ''));
+          return Number.isFinite(n) && n >= 6;
+        });
+        if (insertAt < 0) insertAt = list.length;
+        const fresh = createExerciseInstance({ order: '5', catId: 'gemelo_multipower' });
+        fresh.weight = 0;
+        fresh.workingWeight = 0;
+        fresh.userWeight = false;
+        fresh.sets.forEach((s) => { s.weight = 0; });
+        list.splice(insertAt, 0, fresh);
+        return true;
+      }
+
+      function applyCatalogRev() {
+        if (!state) return false;
+        const rev = Number(state.catalogRev) || 0;
+        if (rev >= 2) return false;
+        let changed = false;
+
+        if (rev < 1) {
+          const list = state.days && state.days.pierna_b;
+          if (Array.isArray(list)) {
+            const puenteIdx = list.findIndex((ex) => ex.catId === 'puente_gluteos');
+            const hipIdx = list.findIndex((ex) => ex.catId === 'hip_thrust_cinturon');
+            const hipEx = hipIdx >= 0 ? list[hipIdx] : null;
+            const hipInProgress = hipEx && (hipEx.sets || []).some((s) => s.done || s.doneL || s.doneR);
+            if (hipInProgress) return false; // no tocar una sesión en curso; se migra al cerrarla
+
+            if (puenteIdx >= 0 && hipIdx >= 0) {
+              removeOrphanHipThrust(list);
+            } else if (puenteIdx < 0 && hipIdx >= 0) {
+              const old = list[hipIdx];
+              const fresh = createExerciseInstance({ order: old.order, catId: 'puente_gluteos' });
+              fresh.uid = old.uid;
+              fresh.notes = old.notes || '';
+              fresh.weight = 22.5;
+              fresh.workingWeight = 22.5;
+              fresh.userWeight = true;
+              fresh.sets.forEach((s) => { s.weight = 22.5; });
+              list[hipIdx] = fresh;
+            } else if (puenteIdx < 0) {
+              const prensaIdx = list.findIndex((ex) => ex.catId === 'prensa_45');
+              const insertAt = prensaIdx >= 0 ? prensaIdx + 1 : list.length;
+              const fresh = createExerciseInstance({ order: '2', catId: 'puente_gluteos' });
+              fresh.userWeight = true;
+              fresh.workingWeight = 22.5;
+              fresh.sets.forEach((s) => { s.weight = 22.5; });
+              list.splice(insertAt, 0, fresh);
+            }
+
+            const puente = list.find((ex) => ex.catId === 'puente_gluteos');
+            if (puente) {
+              puente.weightMode = 'total';
+              puente.step = 2.5;
+              if (puente.userWeight !== true) {
+                puente.weight = 22.5;
+                puente.workingWeight = 22.5;
+                puente.userWeight = true;
+                (puente.sets || []).forEach((s) => { s.weight = 22.5; });
+              }
+            }
+          }
+          state.catalogRev = 1;
+          changed = true;
+        }
+
+        const gemelosOk = migrateGemelosToMultipower();
+        if (gemelosOk) {
+          state.catalogRev = 2;
+          changed = true;
+        }
+
+        if (changed) saveState({ silent: true });
+        return changed;
       }
       // ============================================================
       // 4. WAKE LOCK & OFFLINE STATUS
@@ -2937,7 +3503,7 @@
       });
 
       function updateHudProgress() {
-        if (state.activeDay === 'history') return;
+        if (state.activeDay === 'history' || state.activeDay === 'audit') return;
         const list = state.days[state.activeDay] || [];
         let total = 0;
         let done = 0;
@@ -2959,8 +3525,11 @@
           btn.classList.toggle('active', btn.dataset.day === state.activeDay);
         });
         const isHistory = state.activeDay === 'history';
-        document.getElementById('workout-view').style.display = isHistory ? 'none' : 'block';
+        const isAudit = state.activeDay === 'audit';
+        const isWorkout = !isHistory && !isAudit;
+        document.getElementById('workout-view').style.display = isWorkout ? 'block' : 'none';
         document.getElementById('history-view').style.display = isHistory ? 'block' : 'none';
+        document.getElementById('audit-view').style.display = isAudit ? 'block' : 'none';
       }
 
       function renderActiveView(force = false) {
@@ -2974,6 +3543,11 @@
           renderHistoryView();
           return;
         }
+        if (state.activeDay === 'audit') {
+          renderAuditView();
+          return;
+        }
+        state.lastWorkoutDay = state.activeDay;
         const tpl = DAYS_TEMPLATE[state.activeDay];
         document.getElementById('day-title').textContent = tpl.title;
         document.getElementById('day-subtitle').textContent = tpl.subtitle;
@@ -3145,6 +3719,10 @@
                   const g = findLastGhost(ex, true);
                   const w = g ? g.ex.weight : vMeta.weight;
                   ex.weight = w;
+                  ex.workingWeight = w;
+                  ex.userWeight = !!g;
+                  ex.nextWeightPending = false;
+                  ex.progressionMark = false;
                   ex.sets.forEach((s) => { s.weight = w; });
                 }
               }
@@ -3156,26 +3734,22 @@
           card.appendChild(vStrip);
         }
 
-        // Ghost (último registro, solo informativo) — la sobrecarga la propone la revisión semanal
+        // Ghost (último registro, solo informativo) — la sobrecarga la decide el usuario
         const exactGhost = findLastGhost(ex, true);
         const planEx = planBaselineFor(ex);
         const ghostBox = document.createElement('div');
         ghostBox.className = 'ghost-box';
 
-        const prevRow = document.createElement('div');
-        prevRow.className = 'ghost-prev';
-        const prevSpan = document.createElement('span');
         if (exactGhost) {
+          const prevRow = document.createElement('div');
+          prevRow.className = 'ghost-prev';
+          const prevSpan = document.createElement('span');
           const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
           const dayLabel = DAY_SHORT_LABELS[exactGhost.session.dayId] || exactGhost.session.dayTitle || '';
           const rirSuffix = exactGhost.ex.rir ? ` · RIR ${exactGhost.ex.rir}` : '';
           prevSpan.innerHTML = `👻 <strong>Último registro:</strong> ${exactGhost.session.dateLabel}${dayLabel ? ` (${dayLabel})` : ''} — ${formatRepsSummary(exactGhost.ex.sets)} @ ${formatWeightSummary(exactGhost.ex)}${rirSuffix}`;
-        } else {
-          prevSpan.innerHTML = `📌 <strong>Referencia:</strong> ${ex.refS7 || 'Base Sistema Maestro'}`;
-        }
-        prevRow.appendChild(prevSpan);
+          prevRow.appendChild(prevSpan);
 
-        if (exactGhost) {
           const applyPrevBtn = document.createElement('button');
           applyPrevBtn.type = 'button';
           applyPrevBtn.className = 'delta-apply-btn';
@@ -3183,6 +3757,10 @@
           applyPrevBtn.addEventListener('click', () => {
             ex.weight = exactGhost.ex.weight;
             ex.weightMode = exactGhost.ex.weightMode;
+            ex.workingWeight = exactGhost.ex.weight;
+            ex.userWeight = true;
+            ex.nextWeightPending = false;
+            ex.progressionMark = false;
             ex.rir = exactGhost.ex.rir;
             ex.sets = exactGhost.ex.sets.map((s) => ({ reps: s.reps, weight: s.weight, done: false }));
             saveState();
@@ -3190,14 +3768,15 @@
             showToast('Marcas anteriores cargadas');
           });
           prevRow.appendChild(applyPrevBtn);
+          ghostBox.appendChild(prevRow);
         }
-        ghostBox.appendChild(prevRow);
 
+        // Una sola línea de plan/referencia. Si no hay último registro, no se duplica arriba.
         const deltaRow = document.createElement('div');
         deltaRow.className = 'delta-pill maintain';
         const deltaSpan = document.createElement('span');
         deltaSpan.textContent = planEx
-          ? '📌 Plan oficial: ' + (planEx.sets_expr || '') + (planEx.target_weight_expr ? ' · ' + planEx.target_weight_expr : '')
+          ? '📌 Plan base: ' + (planEx.sets_expr || '') + (planEx.target_weight_expr ? ' · ' + planEx.target_weight_expr : '')
           : ('📌 Referencia: ' + (ex.refS7 || 'Base Sistema Maestro'));
         deltaRow.appendChild(deltaSpan);
         ghostBox.appendChild(deltaRow);
@@ -3234,6 +3813,9 @@
         wMinus.addEventListener('click', () => {
           ex.weight = Math.max(0, Math.round((Number(ex.weight) - deltaStep) * 100) / 100);
           ex.weightEdited = true;
+          ex.workingWeight = ex.weight;
+          ex.userWeight = true;
+          ex.nextWeightPending = false;
           ex.sets.forEach((s) => { s.weight = ex.weight; });
           wInput.value = String(ex.weight);
           syncPerSetWeightInputs();
@@ -3246,6 +3828,9 @@
           if (val === null) return;
           ex.weight = val;
           ex.weightEdited = true;
+          ex.workingWeight = val;
+          ex.userWeight = true;
+          ex.nextWeightPending = false;
           ex.sets.forEach((s) => { s.weight = val; });
           syncPerSetWeightInputs();
           saveState();
@@ -3257,6 +3842,9 @@
           const val = parsed !== null ? parsed : 0;
           ex.weight = val;
           ex.weightEdited = true;
+          ex.workingWeight = val;
+          ex.userWeight = true;
+          ex.nextWeightPending = false;
           ex.sets.forEach((s) => { s.weight = val; });
           wInput.value = String(val);
           syncPerSetWeightInputs();
@@ -3271,6 +3859,9 @@
         wPlus.addEventListener('click', () => {
           ex.weight = Math.round((Number(ex.weight) + deltaStep) * 100) / 100;
           ex.weightEdited = true;
+          ex.workingWeight = ex.weight;
+          ex.userWeight = true;
+          ex.nextWeightPending = false;
           ex.sets.forEach((s) => { s.weight = ex.weight; });
           wInput.value = String(ex.weight);
           syncPerSetWeightInputs();
@@ -3296,6 +3887,8 @@
           mp.textContent = m.label;
           mp.addEventListener('click', () => {
             ex.weightMode = m.id;
+            ex.workingWeight = Number(ex.weight) || 0;
+            ex.userWeight = true;
             saveState();
             refreshExerciseCard(card, ex, exIdx);
           });
@@ -3305,6 +3898,55 @@
         weightRow.appendChild(wStepper);
         weightRow.appendChild(modePills);
         card.appendChild(weightRow);
+
+        // Progresión: el usuario marca, la app suma el salto real de la máquina.
+        const stepValue = Number(ex.step) || 0;
+        if (stepValue > 0 || ex.nextWeightPending) {
+          const progressionRow = document.createElement('div');
+          progressionRow.className = 'progression-row';
+
+          if (stepValue > 0) {
+            const usedWeight = getExerciseUsedWeight(ex);
+            const nextIfMarked = Math.round((usedWeight + stepValue) * 100) / 100;
+            const progBtn = document.createElement('button');
+            progBtn.type = 'button';
+            progBtn.className = `progression-toggle${ex.progressionMark ? ' active' : ''}`;
+            progBtn.textContent = ex.progressionMark
+              ? `⬆️ Subiendo: próxima ${formatKg(nextIfMarked)} kg`
+              : `⬆️ Subir la próxima (+${formatKg(stepValue)} kg)`;
+            progBtn.addEventListener('click', () => {
+              ex.progressionMark = !ex.progressionMark;
+              saveState();
+              refreshExerciseCard(card, ex, exIdx);
+            });
+            progressionRow.appendChild(progBtn);
+          }
+
+          const pendingWeight = Number(ex.workingWeight);
+          const hintText = ex.progressionMark
+            ? `Si guardás ahora: próxima ${formatKg(Math.round((getExerciseUsedWeight(ex) + stepValue) * 100) / 100)} kg · ${ex.sets.length}×${ex.repMin}`
+            : (ex.nextWeightPending && Number.isFinite(pendingWeight)
+                ? `Próxima sesión: ${formatKg(pendingWeight)} kg · ${formatRepsSummary(ex.sets)}`
+                : '');
+          if (hintText) {
+            const hint = document.createElement('span');
+            hint.className = 'progression-hint';
+            hint.textContent = hintText;
+            progressionRow.appendChild(hint);
+          }
+          if (stepValue > 0) {
+            const criterion = document.createElement('div');
+            criterion.className = 'progression-criterion';
+            const usedNow = getExerciseUsedWeight(ex);
+            const canShowRaise = usedNow > 0 || ex.weightMode === 'bodyweight';
+            const nextIfConsolidated = Math.round((usedNow + stepValue) * 100) / 100;
+            criterion.textContent = canShowRaise
+              ? `Criterio: ${ex.sets.length}×${ex.repMax} + RIR 1-2 → ${formatKg(nextIfConsolidated)} kg; si no, +1 rep.`
+              : `Cargá el peso inicial; después ${ex.sets.length}×${ex.repMax} + RIR 1-2 → sube ${formatKg(stepValue)} kg.`;
+            progressionRow.appendChild(criterion);
+          }
+          card.appendChild(progressionRow);
+        }
 
         // Optional 5-sec isometric pacer for Chin Tuck
         if (ex.catId === 'chin_tuck') {
@@ -3494,6 +4136,9 @@
               if (val === null) return;
               s.weight = val;
               ex.weightEdited = true;
+              ex.workingWeight = getExerciseUsedWeight(ex);
+              ex.userWeight = true;
+              ex.nextWeightPending = false;
               saveState();
               syncCardSummary();
             });
@@ -3502,6 +4147,9 @@
               const val = parsed !== null ? parsed : 0;
               s.weight = val;
               ex.weightEdited = true;
+              ex.workingWeight = getExerciseUsedWeight(ex);
+              ex.userWeight = true;
+              ex.nextWeightPending = false;
               swInput.value = String(val);
               saveState();
               syncCardSummary();
@@ -3668,15 +4316,16 @@
           : getAutoWeekNumber();
       }
 
-      function buildKeepText(dayId, exercises, durationMs, onlyDone) {
+      function buildKeepText(dayId, exercises, durationMs, onlyDone, dateOverride = null) {
         const tpl = DAYS_TEMPLATE[dayId];
-        const today = new Date();
+        const today = dateOverride ? new Date(dateOverride) : new Date();
+        const weekNum = dateOverride ? getWeekNumberForDate(today) : getCurrentWeekNumber();
         const dateStr = today.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
         const mins = Math.max(1, Math.round(durationMs / 60000));
         const durText = durationMs > 0 ? ` · ⏱ ${mins} min` : '';
 
         const lines = [
-          `Semana ${getCurrentWeekNumber()}`,
+          `Semana ${weekNum}`,
           `${tpl.title.toUpperCase()} (${dateStr})${durText}`
         ];
         exercises.forEach((ex) => {
@@ -3695,6 +4344,7 @@
       }
 
       function renderKeepPreview() {
+        if (state.activeDay === 'history' || state.activeDay === 'audit') return;
         const wkLbl = document.getElementById('week-badge-label');
         if (wkLbl) wkLbl.textContent = `Sem ${getCurrentWeekNumber()}`;
         const toggleBtn = document.getElementById('export-mode-toggle');
@@ -3743,17 +4393,6 @@
         copyText(txt, '📋 Copiado con formato Google Keep');
       });
 
-      document.getElementById('copy-audit-btn').addEventListener('click', () => {
-        const keepTxt = document.getElementById('keep-preview').textContent;
-        const auditTxt = [
-          '📋 AUDITORÍA POST-ENTRENO (19:00 hs) — Sistema Maestro',
-          'Validar: Blindaje cervical C1-C3, rodilla derecha (BIT), uso de Straps y Sobrecarga Progresiva Δ (SportClub).',
-          '---',
-          keepTxt
-        ].join('\n');
-        copyText(auditTxt, '🤖 Copiado para Auditoría 19:00 hs');
-      });
-
       document.getElementById('finish-workout-btn').addEventListener('click', () => {
         const exercises = state.days[state.activeDay] || [];
         const anyDone = exercises.some((ex) => ex.sets.some((s) => s.done));
@@ -3777,6 +4416,9 @@
             perSetWeight: ex.perSetWeight,
             rir: ex.rir,
             notes: ex.notes,
+            plannedSets: ex.sets.length,
+            plannedReps: ex.sets.map((s) => s.reps),
+            step: ex.step,
             sets: keptSets.map((s) => ({ reps: s.reps, weight: s.weight ?? ex.weight }))
           };
         }).filter((e) => e.sets.length > 0);
@@ -3796,13 +4438,30 @@
         saveHistory();
         pushSessionToSupabase(record);
 
-        // Reset checks & timers for next session while keeping updated loads/reps
+        // Reset checks & timers for next session applying the progression criterion.
         exercises.forEach((ex) => {
+          const target = computeNextTarget(ex);
+          const step = Number(ex.step) || 0;
+          ex.workingWeight = target.weight;
+          ex.userWeight = true;
+          ex.nextWeightPending = true;
+          ex.nextSetWeights = ex.perSetWeight
+            ? (ex.sets || []).map((s) => {
+                const w = Number(s.weight);
+                const base = Number.isFinite(w) ? w : target.weight;
+                return target.raised ? Math.round((base + step) * 100) / 100 : base;
+              })
+            : null;
+          ex.progressionMark = false;
           ex.weightEdited = false;
           ex.repsEdited = false;
-          ex.sets.forEach((s) => { s.done = false; s.doneL = false; s.doneR = false; });
+          ex.sets.forEach((s) => {
+            s.reps = target.reps;
+            s.done = false;
+            s.doneL = false;
+            s.doneR = false;
+          });
         });
-        crossDayLoadSync();
         state.workoutTimer = { status: 'idle', startedAt: null, accumulatedMs: 0 };
         stopRestTimer();
         saveState();
@@ -3928,12 +4587,974 @@
       });
 
       // ============================================================
+      // 8.5 AUDITORÍA LOCAL + PUENTE GEMINI
+      // ============================================================
+      let lastAudit = null;
+      let pendingImport = null;
+      let auditScope = state.auditScope || 'week';
+
+      const MUSCLE_GROUPS = {
+        press_inclinado_manc: 'pecho', press_inclinado_multi: 'pecho', pec_deck: 'pecho', cruces_polea_baja: 'pecho',
+        remo_esternal: 'espalda', jalon_pecho: 'espalda', dominadas: 'espalda', barra_hexagonal: 'espalda',
+        elev_laterales_polea: 'hombro', deltoides_post: 'hombro',
+        curl_barra_w: 'biceps', curl_polea_atras: 'biceps', curl_martillo: 'biceps',
+        triceps_polea_alta: 'triceps', triceps_sobre_cabeza: 'triceps',
+        prensa_45: 'cuadriceps', step_down: 'cuadriceps', sillon_cuads: 'cuadriceps',
+        femoral_sentado: 'femoral', hiperextensiones: 'femoral',
+        hip_thrust_cinturon: 'gluteo', puente_gluteos: 'gluteo',
+        gemelos_step: 'gemelo', soleo_sentado: 'gemelo', gemelo_multipower: 'gemelo',
+        crunch_maquina: 'core', deadbug: 'core', pallof_polea: 'core', silla_romana: 'core',
+        chin_tuck: 'cuello'
+      };
+
+      function localIsoDate(d = new Date()) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function startOfWeekDate(d = new Date()) {
+        const copy = new Date(d);
+        copy.setHours(0, 0, 0, 0);
+        const day = copy.getDay();
+        const diff = day === 0 ? 6 : day - 1;
+        copy.setDate(copy.getDate() - diff);
+        return copy;
+      }
+
+      function getExerciseTopWeight(ex) {
+        const ws = (ex.sets || []).map((s) => Number(s.weight)).filter((n) => Number.isFinite(n));
+        const w = Number(ex.weight);
+        if (ws.length) return Math.max(...ws, Number.isFinite(w) ? w : 0);
+        return Number.isFinite(w) ? w : 0;
+      }
+
+      function getExerciseTotalReps(ex) {
+        return (ex.sets || []).reduce((acc, s) => acc + (Number(s.reps) || 0), 0);
+      }
+
+      function parseRirValue(rir) {
+        const s = String(rir || '').trim().toLowerCase();
+        if (!s || s.includes('control')) return null;
+        const nums = s.match(/\d+(?:[.,]\d+)?/g);
+        if (!nums || !nums.length) return null;
+        const vals = nums.map((n) => Number(n.replace(',', '.'))).filter((n) => Number.isFinite(n));
+        if (!vals.length) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+      }
+
+      function getAuditSessions(scope) {
+        const all = (history || []).filter((r) => r && r.isoDate);
+        if (scope === 'last') return all.slice(0, 1);
+        const cutoff = scope === '4w'
+          ? new Date(Date.now() - 28 * 86400000)
+          : startOfWeekDate();
+        cutoff.setHours(0, 0, 0, 0);
+        return all.filter((r) => new Date(r.isoDate) >= cutoff);
+      }
+
+      function findPreviousExerciseRecord(session, ex) {
+        const all = history || [];
+        const idx = all.indexOf(session);
+        if (idx < 0) return null;
+        for (let i = idx + 1; i < all.length; i++) {
+          const s = all[i];
+          const exact = (s.exercises || []).find((it) => it.catId === ex.catId && it.variant === ex.variant);
+          if (exact) return { session: s, ex: exact };
+          const fallback = (s.exercises || []).find((it) => it.catId === ex.catId);
+          if (fallback) return { session: s, ex: fallback };
+        }
+        return null;
+      }
+
+      function getPriorMaxWeight(ex, latestSession) {
+        const all = history || [];
+        const idx = all.indexOf(latestSession);
+        let max = 0;
+        for (let i = idx + 1; i < all.length; i++) {
+          (all[i].exercises || []).forEach((it) => {
+            if (it.catId !== ex.catId) return;
+            max = Math.max(max, getExerciseTopWeight(it));
+          });
+        }
+        return max;
+      }
+
+      function buildAudit(scope) {
+        const sessions = getAuditSessions(scope);
+        const findings = [];
+        const add = (type, title, detail, action) => findings.push({ type, title, detail, action: action || null });
+        if (!sessions.length) {
+          return {
+            scope,
+            sessions: [],
+            findings: [{ type: 'info', title: 'Sin sesiones', detail: 'Todavía no hay entrenamientos guardados para este período.' }],
+            semaphore: 'amarillo',
+            generatedAt: new Date().toISOString(),
+            latest: null
+          };
+        }
+
+        const latest = sessions[0];
+        const tpl = DAYS_TEMPLATE[latest.dayId];
+        const latestExercises = latest.exercises || [];
+        const isPartialImport = latest.source === 'gemini' && latest.partial === true;
+        if (isPartialImport) {
+          add('info', 'Sesión importada parcial', 'Solo se auditan los ejercicios que vinieron de Gemini.');
+        }
+
+        if (scope === 'week') {
+          const uniqueDays = new Set(sessions.map((s) => String(s.isoDate || '').slice(0, 10)));
+          if (uniqueDays.size < 3) {
+            add('warn', 'Frecuencia baja', `Solo ${uniqueDays.size} día(s) de entrenamiento esta semana. El plan es de 4 días.`);
+          } else {
+            add('good', 'Frecuencia', `${uniqueDays.size} días de entrenamiento esta semana.`);
+          }
+        }
+
+        const missingExercises = [];
+        (tpl ? tpl.exercises : []).forEach((spec) => {
+          const cat = EXERCISE_CATALOG[spec.catId];
+          const rec = latestExercises.find((e) => e.catId === spec.catId);
+          const targetSets = (spec.setsOverride || (cat && cat.defaultSets) || []).length;
+          if (!rec) {
+            if (spec.catId !== 'chin_tuck' && !isPartialImport) missingExercises.push(cat ? cat.name : spec.catId);
+            return;
+          }
+          if (spec.catId === 'chin_tuck') {
+            if (rec.order === '0') add('good', 'Chin Tuck primero', 'El blindaje cervical se hizo antes de las cargas.');
+            else add('warn', 'Chin Tuck fuera de orden', `Aparece en el puesto ${rec.order}; debería ser el #0.`);
+          }
+          const doneSets = (rec.sets || []).length;
+          if (targetSets && doneSets < targetSets) {
+            add('warn', `Series incompletas: ${rec.name}`, `${doneSets} de ${targetSets} series.`);
+          } else if (targetSets && doneSets > targetSets) {
+            add('good', `Series extra: ${rec.name}`, `${doneSets} series (plan ${targetSets}).`);
+          }
+        });
+
+        if (missingExercises.length) {
+          add('warn', 'Ejercicios sin registrar', `${missingExercises.join(' · ')}.`);
+        }
+
+        latestExercises.forEach((ex) => {
+          if (ex.catId === 'chin_tuck') return;
+          const prev = findPreviousExerciseRecord(latest, ex);
+          if (!prev) return;
+          const top = getExerciseTopWeight(ex);
+          const prevTop = getExerciseTopWeight(prev.ex);
+          const reps = getExerciseTotalReps(ex);
+          const prevReps = getExerciseTotalReps(prev.ex);
+          const priorMax = getPriorMaxWeight(ex, latest);
+          const cat = EXERCISE_CATALOG[ex.catId];
+          const step = Number(ex.step || (cat && cat.step) || 0);
+          const name = ex.name || ex.catId;
+
+          if (top > priorMax + 0.01 && priorMax > 0) {
+            add('good', `Récord: ${name}`, `${formatKg(priorMax)} → ${formatKg(top)} kg (máximo histórico).`);
+          }
+
+          if (top > prevTop + 0.01) {
+            add('good', `Subiste ${name}`, `${formatKg(prevTop)} → ${formatKg(top)} kg.`);
+          } else if (top + 0.01 < prevTop) {
+            add('warn', `Bajaste ${name}`, `${formatKg(prevTop)} → ${formatKg(top)} kg. Si fue intencional, ignorá este aviso.`);
+          } else if (reps > prevReps) {
+            add('good', `Más reps en ${name}`, `${prevReps} → ${reps} reps con ${formatKg(top)} kg.`);
+          } else {
+            add('info', `Sin progreso en ${name}`, `${formatKg(top)} kg · ${reps} reps, igual que la sesión anterior.`);
+          }
+
+          if (step > 0 && Math.abs(top - prevTop) > 0.01) {
+            const diff = Math.abs(top - prevTop);
+            const mult = diff / step;
+            if (Math.abs(mult - Math.round(mult)) > 0.01) {
+              add('warn', `Salto raro: ${name}`, `De ${formatKg(prevTop)} a ${formatKg(top)} kg (${formatKg(diff)} kg). El salto de esta máquina es ${formatKg(step)} kg.`);
+            }
+          }
+
+          const exRir = parseRirValue(ex.rir);
+          const goodRir = exRir !== null && exRir >= 1 && exRir <= 2;
+          if (top === prevTop && step > 0 && goodRir && reps >= (ex.repMax || 12) * Math.max(1, (ex.sets || []).length)) {
+            const nextW = Math.round((top + step) * 100) / 100;
+            add('info', `Candidato a subir: ${name}`, `Mismo peso y objetivo de reps cumplido. Próxima: ${formatKg(nextW)} kg.`, {
+              catId: ex.catId,
+              variant: ex.variant,
+              name,
+              step,
+              weight: nextW
+            });
+          }
+        });
+
+        const rirs = latestExercises.map((e) => parseRirValue(e.rir)).filter((v) => v !== null);
+        if (rirs.length) {
+          const avg = rirs.reduce((a, b) => a + b, 0) / rirs.length;
+          if (avg <= 0.6) add('warn', 'RIR muy bajo', `Promedio ${avg.toFixed(1)}: casi todas las series al fallo.`);
+          else if (avg >= 2.8) add('warn', 'RIR alto', `Promedio ${avg.toFixed(1)}: podrías estar dejando reps de más.`);
+          else add('good', 'RIR en rango', `Promedio ${avg.toFixed(1)} (objetivo 1-2).`);
+        }
+
+        latestExercises.forEach((ex) => {
+          if (normalizeTxt(ex.notes || '').includes('tension cuello')) {
+            add('warn', `Tensión cervical: ${ex.name}`, 'Registraste tensión de cuello/trapecio. Revisá técnica o bajá la carga.');
+          }
+        });
+
+        const skipVolume = isPartialImport && sessions.length === 1;
+        if (!skipVolume) {
+        const volume = {};
+        const volumeSessions = scope === 'last' ? getAuditSessions('week') : sessions;
+        volumeSessions.forEach((s) => (s.exercises || []).forEach((ex) => {
+          const g = MUSCLE_GROUPS[ex.catId] || 'otros';
+          volume[g] = (volume[g] || 0) + (ex.sets || []).length;
+        }));
+        Object.keys(volume).sort().forEach((g) => {
+          if (g === 'cuello' || g === 'otros') return;
+          const sets = volume[g];
+          if (sets < 5) add('warn', `Volumen bajo: ${g}`, `${sets} series en el período.`);
+          else if (sets > 22) add('warn', `Volumen alto: ${g}`, `${sets} series en el período.`);
+        });
+
+        const push = (volume.pecho || 0) + (volume.hombro || 0) + (volume.triceps || 0);
+        const pull = (volume.espalda || 0) + (volume.biceps || 0);
+        if (push && pull) {
+          const ratio = push / pull;
+          if (ratio > 1.5) add('warn', 'Balance empuje/tirón', `Empuje ${push} vs tirón ${pull}. Agregá espalda o bajá empuje.`);
+          else if (ratio < 0.67) add('warn', 'Balance empuje/tirón', `Tirón ${pull} vs empuje ${push}. Revisá si te falta pecho/hombro.`);
+          else add('good', 'Balance empuje/tirón', `${push} vs ${pull} series.`);
+        }
+        const quad = volume.cuadriceps || 0;
+        const ham = volume.femoral || 0;
+        if (quad && ham && quad > ham * 1.6) add('warn', 'Balance cuádriceps/femoral', `${quad} vs ${ham} series. Sumá femoral o bajá cuádriceps.`);
+        else if (quad && ham) add('good', 'Balance cuádriceps/femoral', `${quad} vs ${ham} series.`);
+        }
+
+        const mins = latest.durationSec ? Math.round(latest.durationSec / 60) : 0;
+        if (mins && mins < 40) add('info', 'Sesión corta', `${mins} min.`);
+        else if (mins > 150) add('info', 'Sesión larga', `${mins} min.`);
+
+        const warns = findings.filter((f) => f.type === 'warn').length;
+        const semaphore = warns === 0 ? 'verde' : (warns <= 3 ? 'amarillo' : 'rojo');
+        return { scope, sessions, findings, semaphore, generatedAt: new Date().toISOString(), latest };
+      }
+
+      function renderAuditView() {
+        const reportEl = document.getElementById('audit-report');
+        if (!reportEl) return;
+        document.querySelectorAll('.audit-scope').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.scope === auditScope);
+        });
+        const audit = buildAudit(auditScope);
+        lastAudit = audit;
+        reportEl.textContent = '';
+
+        const summary = document.createElement('div');
+        summary.className = 'audit-summary';
+        const dot = document.createElement('span');
+        dot.className = `audit-semaforo ${audit.semaphore}`;
+        const textWrap = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'audit-summary-title';
+        const labels = { verde: 'Todo en orden', amarillo: 'Hay cosas para ajustar', rojo: 'Revisión prioritaria' };
+        title.textContent = labels[audit.semaphore] || 'Auditoría';
+        const sub = document.createElement('div');
+        sub.className = 'audit-summary-sub';
+        const scopeLabel = auditScope === 'last' ? 'última sesión' : auditScope === 'week' ? 'semana actual' : 'últimas 4 semanas';
+        sub.textContent = `${audit.sessions.length} sesión(es) · ${scopeLabel}` + (audit.latest ? ` · ${audit.latest.dayTitle || audit.latest.dayId}` : '');
+        textWrap.appendChild(title);
+        textWrap.appendChild(sub);
+        summary.appendChild(dot);
+        summary.appendChild(textWrap);
+        reportEl.appendChild(summary);
+
+        const sections = [
+          ['warn', 'Para corregir'],
+          ['good', 'Lo que funciona'],
+          ['info', 'Observaciones']
+        ];
+        sections.forEach(([type, sectionTitle]) => {
+          const items = audit.findings.filter((f) => f.type === type);
+          if (!items.length) return;
+          const heading = document.createElement('div');
+          heading.className = 'audit-section-title';
+          heading.textContent = sectionTitle;
+          reportEl.appendChild(heading);
+          items.slice(0, type === 'good' ? 6 : 10).forEach((f) => {
+            const card = document.createElement('div');
+            card.className = `audit-finding ${type}`;
+            const ft = document.createElement('div');
+            ft.className = 'audit-finding-title';
+            ft.textContent = f.title;
+            const fd = document.createElement('div');
+            fd.className = 'audit-finding-detail';
+            fd.textContent = f.detail;
+            card.appendChild(ft);
+            card.appendChild(fd);
+            if (f.action) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'audit-action-btn';
+              btn.textContent = `Aplicar ${formatKg(f.action.weight)} kg`;
+              btn.addEventListener('click', () => applyAuditAction(f.action));
+              card.appendChild(btn);
+            }
+            reportEl.appendChild(card);
+          });
+        });
+
+        if (audit.latest) {
+          const tableTitle = document.createElement('div');
+          tableTitle.className = 'audit-section-title';
+          tableTitle.textContent = 'Datos de la última sesión';
+          reportEl.appendChild(tableTitle);
+          const table = document.createElement('table');
+          table.className = 'audit-data-table';
+          const thead = document.createElement('thead');
+          const htr = document.createElement('tr');
+          ['Ejercicio', 'Peso', 'Reps', 'RIR'].forEach((h) => {
+            const th = document.createElement('th');
+            th.textContent = h;
+            htr.appendChild(th);
+          });
+          thead.appendChild(htr);
+          table.appendChild(thead);
+          const tbody = document.createElement('tbody');
+          (audit.latest.exercises || []).forEach((ex) => {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            tdName.textContent = ex.name || ex.catId;
+            const tdWeight = document.createElement('td');
+            tdWeight.textContent = `${formatKg(getExerciseTopWeight(ex))} kg`;
+            const tdReps = document.createElement('td');
+            tdReps.textContent = (ex.sets || []).map((s) => s.reps).join('-');
+            const tdRir = document.createElement('td');
+            tdRir.textContent = ex.rir || '—';
+            tr.appendChild(tdName);
+            tr.appendChild(tdWeight);
+            tr.appendChild(tdReps);
+            tr.appendChild(tdRir);
+            tbody.appendChild(tr);
+          });
+          table.appendChild(tbody);
+          reportEl.appendChild(table);
+        }
+
+        const runBtn = document.getElementById('run-audit-btn');
+        if (runBtn) runBtn.textContent = '🔁 Volver a auditar';
+      }
+
+      function runAuditNow() {
+        renderAuditView();
+        showToast('🔎 Auditoría lista');
+      }
+
+      function buildAuditDossier(audit) {
+        if (!audit) return '';
+        const dossierScope = audit.scope || auditScope;
+        const scopeLabel = dossierScope === 'last' ? 'Última sesión' : dossierScope === 'week' ? 'Semana actual' : 'Últimas 4 semanas';
+        const lines = [
+          'FORMA_AUDIT_V1',
+          `fecha: ${localIsoDate()}`,
+          `alcance: ${scopeLabel}`,
+          `sesiones: ${audit.sessions.length}`,
+          `semaforo: ${audit.semaphore}`
+        ];
+        if (audit.latest) {
+          const mins = audit.latest.durationSec ? Math.round(audit.latest.durationSec / 60) : 0;
+          lines.push(`ultima_sesion: ${audit.latest.dayId} | ${String(audit.latest.isoDate).slice(0, 10)}${mins ? ` | ${mins} min` : ''}`);
+        }
+        lines.push('', 'EJERCICIOS ÚLTIMA SESIÓN:');
+        (audit.latest && audit.latest.exercises || []).forEach((ex) => {
+          const reps = (ex.sets || []).map((s) => s.reps).join(',');
+          lines.push(`${ex.catId} | ${ex.name} | ${formatKg(getExerciseTopWeight(ex))} kg | ${reps} | RIR ${ex.rir || '—'}`);
+        });
+        lines.push('', 'HALLAZGOS:');
+        audit.findings.forEach((f) => lines.push(`[${f.type}] ${f.title}: ${f.detail}`));
+        lines.push('', 'PEDIDO:');
+        lines.push('Revisá este entrenamiento y devolveme solo un bloque FORMA_IMPORT_V1 con los cambios de peso o series que recomiendes. Si no hay cambios, devolvé "sin cambios".');
+        lines.push('FIN');
+        return lines.join('\n');
+      }
+
+      function applyAuditAction(action) {
+        if (!action) return;
+        if (!confirm(`¿Aplicar ${formatKg(action.weight)} kg a ${action.name} para la próxima sesión?`)) return;
+        let changed = 0;
+        ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
+          (state.days[dk] || []).forEach((ex) => {
+            if (ex.catId !== action.catId) return;
+            if (action.variant && ex.variant !== action.variant) return;
+            if (ex.perSetWeight) {
+              (ex.sets || []).forEach((s) => {
+                const w = Number(s.weight);
+                if (Number.isFinite(w)) s.weight = Math.round((w + action.step) * 100) / 100;
+              });
+              ex.workingWeight = Math.max(...(ex.sets || []).map((s) => Number(s.weight) || 0));
+              ex.weight = ex.workingWeight;
+            } else {
+              ex.weight = action.weight;
+              ex.workingWeight = action.weight;
+              (ex.sets || []).forEach((s) => { s.weight = action.weight; });
+            }
+            ex.userWeight = true;
+            ex.nextWeightPending = false;
+            ex.progressionMark = false;
+            changed++;
+          });
+        });
+        if (!changed) { showToast('No encontré ese ejercicio en la rutina'); return; }
+        saveState();
+        renderActiveView(true);
+        showToast('Peso aplicado para la próxima sesión');
+      }
+
+      function openAuditView() {
+        if (state.activeDay !== 'audit') {
+          state.auditReturnDay = (state.activeDay === 'history' || state.activeDay === 'audit')
+            ? (state.lastWorkoutDay || 'torso_a')
+            : state.activeDay;
+          state.activeDay = 'audit';
+          saveState();
+        }
+        renderActiveView(true);
+        try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) {}
+      }
+
+      function closeAuditView() {
+        state.activeDay = state.auditReturnDay || state.lastWorkoutDay || 'torso_a';
+        saveState();
+        renderActiveView(true);
+        try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) {}
+      }
+
+      // --- Importación desde Gemini ---
+      function getLatestBodySnapshot() {
+        let logs = {};
+        try { logs = JSON.parse(localStorage.getItem('sm_neat_v7_2_logs') || '{}'); } catch (_) {}
+        const dates = Object.keys(logs).sort();
+        for (let i = dates.length - 1; i >= 0; i--) {
+          const e = logs[dates[i]] || {};
+          const w = e.weightKg !== null && e.weightKg !== undefined && Number.isFinite(Number(e.weightKg)) ? Number(e.weightKg) : null;
+          const waist = e.waistCm !== null && e.waistCm !== undefined && Number.isFinite(Number(e.waistCm)) ? Number(e.waistCm) : null;
+          const bf = e.bodyFatPct !== null && e.bodyFatPct !== undefined && Number.isFinite(Number(e.bodyFatPct)) ? Number(e.bodyFatPct) : null;
+          if (w !== null || waist !== null || bf !== null) {
+            return { date: dates[i], weightKg: w, waistCm: waist, bodyFatPct: bf };
+          }
+        }
+        return { date: localIsoDate(), weightKg: null, waistCm: null, bodyFatPct: null };
+      }
+
+      function buildGeminiRequest() {
+        const day = ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].includes(state.activeDay)
+          ? state.activeDay
+          : (state.lastWorkoutDay || 'torso_a');
+        const list = state.days[day] || [];
+        const body = getLatestBodySnapshot();
+        const todayBody = body.date === localIsoDate() ? body : { weightKg: null, waistCm: null, bodyFatPct: null };
+        const num = (v) => (Number.isFinite(v) ? String(v).replace('.', ',') : '');
+        const lines = [
+          'FORMA_IMPORT_V1',
+          `fecha: ${localIsoDate()}`,
+          `sesion: ${day}`
+        ];
+        if (Number.isFinite(todayBody.weightKg)) lines.push(`peso: ${num(todayBody.weightKg)}`);
+        if (Number.isFinite(todayBody.waistCm)) lines.push(`cintura: ${num(todayBody.waistCm)}`);
+        if (Number.isFinite(todayBody.bodyFatPct)) lines.push(`grasa: ${num(todayBody.bodyFatPct)}`);
+        lines.push('# Ejercicio | clave | peso | reps | variante | RIR');
+        list.forEach((ex) => {
+          const reps = (ex.sets || []).map((s) => s.reps).join(',');
+          lines.push(`${ex.catId}: ${formatKg(getExerciseUsedWeight(ex))} | ${reps} | ${ex.variant || ''} | ${ex.rir || ''}`);
+        });
+        lines.push('# PLANTILLA: devolvé solo las líneas que cambian, manteniendo las claves. No agregues texto fuera del bloque.');
+        return lines.join('\n');
+      }
+
+      function parseImportNumber(value) {
+        const m = String(value === null || value === undefined ? '' : value).replace(',', '.').match(/-?\d+(?:\.\d+)?/);
+        if (!m) return null;
+        const n = Number(m[0]);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function parseImportReps(value) {
+        const raw = String(value || '').trim().toLowerCase();
+        if (!raw) return null;
+        const xMatch = raw.match(/^(\d+)\s*[x×]\s*(\d+(?:\s*[-/,]\s*\d+)*)$/);
+        if (xMatch) {
+          const count = Number(xMatch[1]);
+          const nums = xMatch[2].split(/[-/,]/).map(parseImportNumber).filter((n) => n !== null);
+          if (nums.length === 1) return Array(count).fill(nums[0]);
+          return nums;
+        }
+        const nums = raw.split(/[-/,]/).map(parseImportNumber).filter((n) => n !== null);
+        return nums.length ? nums : null;
+      }
+
+      function normalizeImportKey(value) {
+        return normalizeTxt(String(value || '')).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      }
+
+      function importVariantMatches(exVariant, chVariant) {
+        if (!chVariant) return true;
+        const a = normalizeTxt(exVariant || '');
+        const b = normalizeTxt(chVariant || '');
+        return a === b || a.includes(b) || b.includes(a);
+      }
+
+      function resolveCatalogForImport(key, fallbackName) {
+        const direct = EXERCISE_CATALOG[key];
+        if (direct) return direct;
+        const bySheet = matchCatalogForSheetRow(key);
+        if (bySheet) return bySheet;
+        const n = normalizeTxt(fallbackName || key);
+        return Object.values(EXERCISE_CATALOG).find((cat) => normalizeTxt(cat.name) === n) || null;
+      }
+
+      function parseKeepImportLine(line) {
+        const m = line.match(/^(?:\d+[A-Za-z]?\.\s*)?(.+?)\s*(?:—|–|\s-\s)\s*(.+)$/);
+        if (!m) return null;
+        const name = m[1].trim();
+        const rest = m[2].trim();
+        const cat = matchCatalogForSheetRow(name);
+        if (!cat) return null;
+        const repsMatch = rest.match(/(\d+)\s*[x×]\s*([\d\-/, ]+)/);
+        const weightMatch = rest.match(/(\d+(?:[.,]\d+)?)\s*kg(?:\s*(de cada lado|total))?/i);
+        const rirMatch = rest.match(/RIR\s*([0-9]+(?:\s*-\s*[0-9]+)?|Control)/i);
+        const reps = repsMatch ? parseImportReps(`${repsMatch[1]}x${repsMatch[2].trim()}`) : null;
+        const weight = weightMatch ? parseImportNumber(weightMatch[1]) : null;
+        const rir = rirMatch ? rirMatch[1].replace(/\s+/g, '') : null;
+        return { catId: cat.id, name: cat.name, weight, reps, variant: null, rir, raw: line };
+      }
+
+      function parseImportBlock(text) {
+        const out = { date: null, session: null, body: {}, exercises: [], unrecognized: [], note: '', isTemplate: false };
+        const lines = String(text || '').split(/\r?\n/);
+        const dayMap = {
+          torso_a: 'torso_a', pierna_a: 'pierna_a', torso_b: 'torso_b', pierna_b: 'pierna_b',
+          torsoa: 'torso_a', piernaa: 'pierna_a', torsob: 'torso_b', piernab: 'pierna_b'
+        };
+        const bodyMap = { peso: 'weightKg', cintura: 'waistCm', grasa: 'bodyFatPct', bodyfat: 'bodyFatPct', pasos: 'steps' };
+        lines.forEach((rawLine) => {
+          const line = rawLine.trim();
+          if (/PLANTILLA/i.test(line)) { out.isTemplate = true; return; }
+          if (!line || line.startsWith('#') || line.startsWith('```') || line.startsWith('~~~') || line === 'FIN' || line === '---') return;
+          if (/^FORMA_IMPORT_V1$/i.test(line)) return;
+          if (/^[^:|]+?\s*[:=]\s*$/.test(line)) return;
+          const kv = line.match(/^([^:|]+?)\s*[:=]\s*(.+)$/);
+          if (!kv) {
+            const keep = parseKeepImportLine(line);
+            if (keep) out.exercises.push(keep);
+            else out.unrecognized.push(line);
+            return;
+          }
+          const keyRaw = kv[1].trim();
+          const value = kv[2].trim();
+          const key = normalizeImportKey(keyRaw);
+          const keyIsSimple = /^[a-zA-Z0-9_]+$/.test(keyRaw);
+          const keyIsBodyMeta = ['fecha', 'sesion', 'dia', 'nota', 'peso', 'cintura', 'grasa', 'bodyfat', 'pasos'].includes(key);
+          if (!keyIsSimple && !keyIsBodyMeta) {
+            const keep = parseKeepImportLine(line);
+            if (keep) { out.exercises.push(keep); return; }
+          }
+          if (key === 'fecha') {
+            const d = value.match(/\d{4}-\d{2}-\d{2}/);
+            if (d) out.date = d[0];
+            return;
+          }
+          if (key === 'sesion' || key === 'dia') {
+            const normalized = normalizeImportKey(value);
+            const sessionText = normalizeTxt(value);
+            if (sessionText.includes('torso a') || sessionText.includes('torso_a')) out.session = 'torso_a';
+            else if (sessionText.includes('pierna a') || sessionText.includes('pierna_a')) out.session = 'pierna_a';
+            else if (sessionText.includes('torso b') || sessionText.includes('torso_b')) out.session = 'torso_b';
+            else if (sessionText.includes('pierna b') || sessionText.includes('pierna_b')) out.session = 'pierna_b';
+            else out.session = dayMap[normalized] || (DAYS_TEMPLATE[normalized] ? normalized : null);
+            return;
+          }
+          if (key === 'nota') {
+            out.note = value.slice(0, 500);
+            return;
+          }
+          if (bodyMap[key]) {
+            const n = parseImportNumber(value);
+            if (n !== null) out.body[bodyMap[key]] = n;
+            return;
+          }
+          const parts = value.split('|').map((p) => p.trim());
+          let weight = parseImportNumber(parts[0]);
+          let reps = null;
+          let variant = null;
+          let rir = null;
+          if (parts.length >= 2) {
+            reps = parseImportReps(parts[1]);
+            variant = parts[2] || null;
+            rir = parts[3] || null;
+          } else {
+            reps = parseImportReps(value);
+          }
+          if (weight === null) {
+            const wm = value.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+            if (wm) weight = parseImportNumber(wm[1]);
+          }
+          const cat = resolveCatalogForImport(key, keyRaw);
+          if (!cat) { out.unrecognized.push(line); return; }
+          out.exercises.push({ catId: cat.id, name: cat.name, weight, reps, variant, rir, raw: line });
+        });
+        return out;
+      }
+
+      function appendImportPreview(type, text) {
+        const previewEl = document.getElementById('import-preview');
+        if (!previewEl) return;
+        const div = document.createElement('div');
+        div.className = `import-change ${type}`;
+        div.textContent = text;
+        previewEl.appendChild(div);
+      }
+
+      function previewImport() {
+        const textEl = document.getElementById('import-text');
+        const previewEl = document.getElementById('import-preview');
+        const applyBtn = document.getElementById('apply-import-btn');
+        const text = textEl ? textEl.value.trim() : '';
+        if (textEl) textEl.blur();
+        previewEl.textContent = '';
+        pendingImport = null;
+        applyBtn.disabled = true;
+        if (!text) {
+          appendImportPreview('warn', 'Pegá primero el bloque que te devolvió Gemini.');
+          return;
+        }
+        const parsed = parseImportBlock(text);
+        pendingImport = parsed;
+        let changes = 0;
+        let exerciseChanges = 0;
+        const bodyLabels = { weightKg: 'Peso', waistCm: 'Cintura', bodyFatPct: 'Grasa', steps: 'Pasos' };
+        const bodyUnits = { weightKg: 'kg', waistCm: 'cm', bodyFatPct: '%', steps: 'pasos' };
+        let existingLogs = {};
+        try { existingLogs = JSON.parse(localStorage.getItem('sm_neat_v7_2_logs') || '{}'); } catch (_) {}
+        const bodyDate = parsed.date || localIsoDate();
+        const existingLog = existingLogs[bodyDate] || {};
+        const bodyKeyMap = { weightKg: 'weightKg', waistCm: 'waistCm', bodyFatPct: 'bodyFatPct', steps: 'totalSteps' };
+
+        Object.keys(parsed.body).forEach((k) => {
+          const currentValue = existingLog[bodyKeyMap[k]];
+          if (Number(currentValue) === Number(parsed.body[k])) return;
+          const bodyText = String(parsed.body[k]).replace('.', ',');
+          appendImportPreview('ok', `${bodyLabels[k]}: ${bodyText} ${bodyUnits[k]}`);
+          changes++;
+        });
+
+        parsed.exercises.forEach((ch) => {
+          const targets = [];
+          const dayKeys = parsed.session ? [parsed.session] : ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'];
+          dayKeys.forEach((dk) => {
+            (state.days[dk] || []).forEach((ex) => {
+              if (ex.catId !== ch.catId) return;
+              if (!importVariantMatches(ex.variant, ch.variant)) return;
+              targets.push({ dk, ex });
+            });
+          });
+          if (!targets.length && ch.variant) {
+            dayKeys.forEach((dk) => {
+              (state.days[dk] || []).forEach((ex) => {
+                if (ex.catId === ch.catId) targets.push({ dk, ex });
+              });
+            });
+          }
+          if (!targets.length) {
+            appendImportPreview('warn', `${ch.name}: no está en la rutina actual. Se puede agregar manualmente.`);
+            return;
+          }
+          targets.forEach(({ dk, ex }) => {
+            const tplTitle = DAYS_TEMPLATE[dk] ? DAYS_TEMPLATE[dk].title : dk;
+            const afterDash = tplTitle.split('—')[1] ? tplTitle.split('—')[1].trim() : tplTitle;
+            const dayLabel = afterDash.split('+')[0].trim();
+            const currentW = getExerciseUsedWeight(ex);
+            const weightChanged = ch.weight !== null && Number(ch.weight) !== Number(currentW);
+            const currentReps = (ex.sets || []).map((s) => s.reps).join(',');
+            const repsChanged = Array.isArray(ch.reps) && ch.reps.join(',') !== currentReps;
+            const rirChanged = !!ch.rir && String(ch.rir) !== String(ex.rir || '');
+            if (!weightChanged && !repsChanged && !rirChanged) return;
+            const bits = [];
+            if (weightChanged) bits.push(`${formatKg(currentW)} → ${formatKg(ch.weight)} kg`);
+            if (repsChanged) bits.push(`reps ${currentReps} → ${ch.reps.join(',')}`);
+            if (rirChanged) bits.push(`RIR ${ex.rir || '—'} → ${ch.rir}`);
+            if (repsChanged && ex.perSetWeight) bits.push('pesos por serie se unifican al peso importado');
+            appendImportPreview('ok', `${ex.name} (${dayLabel}): ${bits.join(' · ')}`);
+            changes++;
+            exerciseChanges++;
+          });
+        });
+
+        if (parsed.session && parsed.date && parsed.exercises.length) {
+          const sessionTitle = (DAYS_TEMPLATE[parsed.session] || {}).title || parsed.session;
+          if (parsed.isTemplate && exerciseChanges === 0) {
+            appendImportPreview('info', 'Plantilla sin cambios: pedile a Gemini que devuelva el bloque actualizado.');
+          } else if (exerciseChanges) {
+            const existingSession = history.find((r) => String(r.isoDate || '').slice(0, 10) === parsed.date && r.dayId === parsed.session);
+            if (existingSession) {
+              appendImportPreview('warn', `Ya existe una sesión de ${sessionTitle} del ${parsed.date}: se actualizará y se conservan tus notas.`);
+            }
+            appendImportPreview('info', `Sesión: ${sessionTitle} · ${parsed.date} (se creará/actualizará en el Historial)`);
+            changes++;
+          } else {
+            appendImportPreview('info', `Sesión: ${sessionTitle} · ${parsed.date} (sin cambios de peso/reps: se registrará igual en el Historial)`);
+            changes++;
+          }
+        }
+        if (parsed.unrecognized.length) {
+          appendImportPreview('warn', `${parsed.unrecognized.length} línea(s) no reconocida(s): ${parsed.unrecognized.slice(0, 3).join(' / ')}`);
+        }
+        if (!changes && !parsed.isTemplate) appendImportPreview('info', 'No encontré cambios para aplicar.');
+        applyBtn.disabled = changes === 0;
+      }
+
+      function applyImportedBody(body, date, note) {
+        if (!body || !Object.keys(body).length) return;
+        const d = date || localIsoDate();
+        let logs = {};
+        try { logs = JSON.parse(localStorage.getItem('sm_neat_v7_2_logs') || '{}'); } catch (_) {}
+        const prev = logs[d] || {};
+        const entry = {
+          ...prev,
+          date: d,
+          items: Array.isArray(prev.items) ? prev.items : [],
+          totalSteps: body.steps !== undefined ? body.steps : (Number.isFinite(prev.totalSteps) ? prev.totalSteps : 0),
+          totalKcalGross: Number.isFinite(prev.totalKcalGross) ? prev.totalKcalGross : 0,
+          totalKcalNet: Number.isFinite(prev.totalKcalNet) ? prev.totalKcalNet : 0,
+          totalMinutes: Number.isFinite(prev.totalMinutes) ? prev.totalMinutes : 0,
+          totalKm: Number.isFinite(prev.totalKm) ? prev.totalKm : 0,
+          weightKg: body.weightKg !== undefined ? body.weightKg : (Number.isFinite(prev.weightKg) ? prev.weightKg : null),
+          waistCm: body.waistCm !== undefined ? body.waistCm : (Number.isFinite(prev.waistCm) ? prev.waistCm : null),
+          bodyFatPct: body.bodyFatPct !== undefined ? body.bodyFatPct : (Number.isFinite(prev.bodyFatPct) ? prev.bodyFatPct : null),
+          note: note || prev.note || '',
+          updatedAt: new Date().toISOString()
+        };
+        logs[d] = entry;
+        try { localStorage.setItem('sm_neat_v7_2_logs', JSON.stringify(logs)); } catch (_) {}
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'forma-logs-updated', date: d }, location.origin);
+          }
+        } catch (_) {}
+      }
+
+      function applyImportedExercise(change, scopeDay = null) {
+        let applied = 0;
+        const dayKeys = scopeDay ? [scopeDay] : ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'];
+        const all = [];
+        dayKeys.forEach((dk) => {
+          (state.days[dk] || []).forEach((ex) => {
+            if (ex.catId === change.catId) all.push({ dk, ex });
+          });
+        });
+        let candidates = all.filter(({ ex }) => importVariantMatches(ex.variant, change.variant));
+        if (!candidates.length) candidates = all;
+        candidates.forEach(({ ex }) => {
+          const hasDone = (ex.sets || []).some((s) => s.done || s.doneL || s.doneR);
+          let touched = false;
+          if (change.weight !== null && Number.isFinite(Number(change.weight))) {
+            const w = Number(change.weight);
+            if (Number(w) !== Number(getExerciseUsedWeight(ex)) || Number(w) !== Number(ex.workingWeight)) {
+              touched = true;
+            }
+            ex.workingWeight = w;
+            ex.userWeight = true;
+            ex.nextWeightPending = false;
+            ex.progressionMark = false;
+            if (!hasDone) {
+              ex.weight = w;
+              (ex.sets || []).forEach((s) => { s.weight = w; });
+            }
+          }
+          if (change.rir && String(change.rir) !== String(ex.rir)) {
+            ex.rir = String(change.rir);
+            touched = true;
+          }
+          if (Array.isArray(change.reps) && change.reps.length && !hasDone) {
+            const reps = change.reps;
+            const currentReps = (ex.sets || []).map((s) => s.reps);
+            if (reps.join(',') !== currentReps.join(',')) touched = true;
+            if (ex.sets.length !== reps.length) {
+              ex.sets = reps.map((r, idx) => {
+                const old = ex.sets[idx] || {};
+                return {
+                  reps: r,
+                  weight: change.weight !== null ? Number(change.weight) : (old.weight !== undefined ? old.weight : ex.weight),
+                  done: false,
+                  doneL: false,
+                  doneR: false
+                };
+              });
+            } else {
+              ex.sets.forEach((s, idx) => { s.reps = reps[idx]; });
+            }
+          }
+          if (touched) applied++;
+        });
+        return applied;
+      }
+
+      function applyImportedSession(parsed) {
+        if (!parsed || !parsed.session || !parsed.date) return null;
+        if (!Array.isArray(parsed.exercises) || !parsed.exercises.length) return null;
+        const dayId = parsed.session;
+        const dateIso = parsed.date;
+        if (!DAYS_TEMPLATE[dayId]) return null;
+        const tpl = DAYS_TEMPLATE[dayId];
+        const existingIdx = history.findIndex((r) => String(r.isoDate || '').slice(0, 10) === dateIso && r.dayId === dayId);
+        const record = existingIdx >= 0 ? history[existingIdx] : {
+          id: `sess_${Date.now()}`,
+          dayId,
+          dayTitle: tpl.title,
+          isoDate: `${dateIso}T12:00:00.000Z`,
+          dateLabel: `${dateIso.slice(8, 10)}/${dateIso.slice(5, 7)}`,
+          durationSec: 0,
+          keepText: '',
+          source: 'gemini',
+          exercises: []
+        };
+        if (!Array.isArray(record.exercises)) record.exercises = [];
+
+        parsed.exercises.forEach((ch) => {
+          const current = (state.days[dayId] || []).find((ex) => ex.catId === ch.catId);
+          const cat = EXERCISE_CATALOG[ch.catId];
+          const variant = current ? current.variant : (cat && cat.variants && cat.variants[0] ? cat.variants[0].name : 'Estándar');
+          const existingExIdx = record.exercises.findIndex((x) => x.catId === ch.catId && x.variant === variant);
+          const fallbackIdx = existingExIdx >= 0 ? existingExIdx : record.exercises.findIndex((x) => x.catId === ch.catId);
+          const existing = fallbackIdx >= 0 ? record.exercises[fallbackIdx] : null;
+
+          const reps = Array.isArray(ch.reps) && ch.reps.length
+            ? ch.reps
+            : (existing && Array.isArray(existing.sets) && existing.sets.length
+                ? existing.sets.map((s) => s.reps)
+                : (current ? (current.sets || []).map((s) => s.reps) : [10]));
+          const weight = ch.weight !== null
+            ? Number(ch.weight)
+            : (existing && Number.isFinite(Number(existing.weight))
+                ? Number(existing.weight)
+                : (current ? Number(current.weight) : 0));
+          const entry = {
+            order: current ? current.order : (existing ? existing.order : '•'),
+            catId: ch.catId,
+            name: current ? current.name : (existing ? existing.name : (cat ? cat.name : ch.catId)),
+            variant,
+            weight,
+            weightMode: current ? current.weightMode : (existing ? existing.weightMode : (cat ? cat.defaultMode : 'total')),
+            perSetWeight: existing ? !!existing.perSetWeight : false,
+            rir: ch.rir || (existing ? existing.rir : (current ? current.rir : (cat ? cat.defaultRir : '1-2'))),
+            notes: existing ? (existing.notes || '') : '',
+            plannedSets: existing && existing.plannedSets ? existing.plannedSets : reps.length,
+            plannedReps: existing && Array.isArray(existing.plannedReps) ? existing.plannedReps : reps.slice(),
+            step: current ? current.step : (existing ? existing.step : (cat ? cat.step : 0)),
+            sets: reps.map((r) => ({ reps: r, weight }))
+          };
+
+          if (existing) {
+            if (!Array.isArray(ch.reps) || !ch.reps.length) {
+              entry.sets = (existing.sets || entry.sets).map((s) => ({ ...s, weight }));
+              entry.plannedSets = existing.plannedSets || entry.plannedSets;
+              entry.plannedReps = Array.isArray(existing.plannedReps) ? existing.plannedReps : entry.plannedReps;
+            }
+            record.exercises[fallbackIdx] = entry;
+          } else {
+            record.exercises.push(entry);
+          }
+        });
+        record.exercises.sort((a, b) => compareOrderKeys(a.order, b.order));
+        record.partial = record.exercises.length < tpl.exercises.length;
+        record.keepText = buildKeepText(dayId, record.exercises, (record.durationSec || 0) * 1000, false, record.isoDate);
+        if (existingIdx >= 0) history[existingIdx] = record;
+        else {
+          history.push(record);
+          history.sort((a, b) => String(b.isoDate || '').localeCompare(String(a.isoDate || '')));
+        }
+        saveHistory();
+        pushSessionToSupabase(record);
+        return record;
+      }
+
+      function openImportModal() {
+        const modal = document.getElementById('import-modal');
+        if (modal) modal.classList.add('open');
+      }
+
+      function closeImportModal() {
+        const modal = document.getElementById('import-modal');
+        if (modal) modal.classList.remove('open');
+        pendingImport = null;
+        const applyBtn = document.getElementById('apply-import-btn');
+        if (applyBtn) applyBtn.disabled = true;
+      }
+
+      function applyImport() {
+        if (!pendingImport) return;
+        const parsed = pendingImport;
+        let applied = 0;
+        if (Object.keys(parsed.body).length) applyImportedBody(parsed.body, parsed.date, parsed.note);
+        parsed.exercises.forEach((ch) => { applied += applyImportedExercise(ch, parsed.session); });
+        const createSession = document.getElementById('import-create-session');
+        const canImportSession = !!(parsed.session && parsed.date && parsed.exercises.length && !parsed.isTemplate);
+        const sessionRecord = (createSession && createSession.checked && (applied > 0 || canImportSession))
+          ? applyImportedSession(parsed)
+          : null;
+        saveState();
+        if (parsed.session && state.days[parsed.session]) state.lastWorkoutDay = parsed.session;
+        closeImportModal();
+        renderActiveView(true);
+        const parts = [];
+        if (Object.keys(parsed.body).length) parts.push('medidas');
+        if (applied) parts.push(`${applied} ejercicio(s)`);
+        if (sessionRecord) parts.push('sesión');
+        showToast(parts.length ? `Importado: ${parts.join(' · ')}` : 'No había cambios para aplicar');
+      }
+
+      document.getElementById('open-audit-btn').addEventListener('click', openAuditView);
+      document.getElementById('audit-back-btn').addEventListener('click', closeAuditView);
+      document.getElementById('run-audit-btn').addEventListener('click', runAuditNow);
+      document.querySelectorAll('.audit-scope').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          auditScope = btn.dataset.scope || 'week';
+          state.auditScope = auditScope;
+          saveState({ silent: true });
+          renderAuditView();
+        });
+      });
+      document.getElementById('copy-audit-dossier-btn').addEventListener('click', () => {
+        const dossier = buildAuditDossier(lastAudit || buildAudit(auditScope));
+        copyText(dossier, '📋 Dossier de auditoría copiado para Gemini');
+      });
+      document.getElementById('open-import-btn').addEventListener('click', openImportModal);
+      document.getElementById('open-import-audit-btn').addEventListener('click', openImportModal);
+      document.getElementById('close-import-btn').addEventListener('click', closeImportModal);
+      document.getElementById('import-text').addEventListener('input', () => {
+        pendingImport = null;
+        const applyBtn = document.getElementById('apply-import-btn');
+        if (applyBtn) applyBtn.disabled = true;
+      });
+      document.getElementById('preview-import-btn').addEventListener('click', previewImport);
+      document.getElementById('copy-import-prompt-btn').addEventListener('click', () => {
+        const req = buildGeminiRequest();
+        const textEl = document.getElementById('import-text');
+        if (textEl) textEl.value = req;
+        pendingImport = null;
+        const applyBtn = document.getElementById('apply-import-btn');
+        if (applyBtn) applyBtn.disabled = true;
+        copyText(req, '📋 Pedido copiado: pegalo en Gemini y devolvé el bloque');
+      });
+      document.getElementById('apply-import-btn').addEventListener('click', applyImport);
+
+      // ============================================================
       // 9. DAY NAVIGATION & CATALOG MODAL
       // ============================================================
       document.querySelectorAll('.day-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.activeDay = btn.dataset.day;
           if (state.activeDay !== 'history') {
+            state.lastWorkoutDay = state.activeDay;
+            applyPendingWorkingWeights(state.activeDay);
             crossDayLoadSync([state.activeDay]);
           }
           saveState();
@@ -3942,7 +5563,7 @@
       });
 
       document.getElementById('reset-day-btn').addEventListener('click', () => {
-        if (confirm('¿Restaurar los ejercicios, series y pesos base del Sistema Maestro para este día?')) {
+        if (confirm('¿Restaurar los ejercicios, series y pesos base del Sistema Maestro para este día? Se borran tus pesos de trabajo de este día.')) {
           state.days[state.activeDay] = buildDefaultDay(state.activeDay);
           if (!state.appliedPlanSig || typeof state.appliedPlanSig !== 'object') state.appliedPlanSig = {};
           state.appliedPlanSig[state.activeDay] = computePlanDaySig((PLAN.days && PLAN.days[state.activeDay]) || []);
@@ -4056,6 +5677,8 @@
         if (n.includes('step down')) return EXERCISE_CATALOG.step_down;
         if (n.includes('sillon de cuadriceps')) return EXERCISE_CATALOG.sillon_cuads;
         if (n.includes('femoral')) return EXERCISE_CATALOG.femoral_sentado;
+        if (n.includes('puente de gluteos')) return EXERCISE_CATALOG.puente_gluteos;
+        if (n.includes('gemelo') && n.includes('multipower')) return EXERCISE_CATALOG.gemelo_multipower;
         if (n.includes('gemelos parado')) return EXERCISE_CATALOG.gemelos_step;
         if (n.includes('soleo')) return EXERCISE_CATALOG.soleo_sentado;
         if (n.includes('hiperextensiones')) return EXERCISE_CATALOG.hiperextensiones;
@@ -4212,7 +5835,7 @@
           base.repMin = rMin;
           base.repMax = rMax;
         }
-        const defaultRep = (rMax !== null && !isNaN(rMax)) ? rMax : (base.repMax || 10);
+        const defaultRep = (rMin !== null && !isNaN(rMin)) ? rMin : ((rMax !== null && !isNaN(rMax)) ? rMax : (base.repMax || 10));
         const nSets = row.target_sets ? Number(row.target_sets) : null;
         if (nSets && !isNaN(nSets)) {
           base.sets = Array.from({ length: nSets }, () => ({ reps: defaultRep, weight: base.weight, done: false, doneL: false, doneR: false }));
@@ -4259,6 +5882,49 @@
         return true;
       }
 
+      function mergePreservingUserLoad(planEx, currentEx) {
+        if (!currentEx) return planEx;
+        const merged = { ...planEx };
+        merged.uid = currentEx.uid || planEx.uid;
+        merged.notes = currentEx.notes || '';
+        merged.perSetWeight = !!currentEx.perSetWeight;
+        merged.progressionMark = !!currentEx.progressionMark;
+
+        const hasDone = (currentEx.sets || []).some((s) => s.done || s.doneL || s.doneR);
+        const userLoad = currentEx.userWeight === true || hasDone || !!currentEx.weightEdited || !!currentEx.repsEdited;
+
+        if (userLoad) {
+          merged.weight = currentEx.weight;
+          merged.weightMode = currentEx.weightMode;
+          merged.workingWeight = currentEx.workingWeight !== undefined
+            ? currentEx.workingWeight
+            : getExerciseUsedWeight(currentEx);
+          merged.userWeight = true;
+          merged.weightEdited = !!currentEx.weightEdited;
+          merged.repsEdited = !!currentEx.repsEdited;
+          merged.nextWeightPending = !!currentEx.nextWeightPending;
+          merged.nextSetWeights = currentEx.nextSetWeights || null;
+
+          if (hasDone || currentEx.weightEdited || currentEx.repsEdited) {
+            merged.sets = currentEx.sets;
+          } else {
+            const setBase = merged.nextWeightPending ? merged.weight : merged.workingWeight;
+            merged.sets = (planEx.sets || []).map((s, idx) => {
+              const old = (currentEx.sets || [])[idx];
+              const oldWeight = old ? Number(old.weight) : NaN;
+              const setWeight = merged.perSetWeight && Number.isFinite(oldWeight)
+                ? oldWeight
+                : setBase;
+              return { ...s, weight: setWeight, done: false, doneL: false, doneR: false };
+            });
+          }
+        } else {
+          merged.userWeight = false;
+          merged.workingWeight = planEx.weight;
+        }
+        return merged;
+      }
+
       function applyPlanToState(options = {}) {
         const forceApply = !!(options && options.force);
         if (!state.appliedPlanSig || typeof state.appliedPlanSig !== 'object') state.appliedPlanSig = {};
@@ -4271,22 +5937,42 @@
           const anyDone = current.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
           if (anyDone) return; // nunca pisar una sesión en curso
           if (!forceApply && state.appliedPlanSig[dk] === sig) return; // plan idéntico ya aplicado
-          if (!forceApply && dayHasUserEdits(current)) return; // no pisar pesos/reps editados antes del primer ✓
-          const prevNotesByKey = {};
-          const prevNotesByCat = {};
-          current.forEach((ex) => {
-            if (ex.notes && ex.notes.trim()) {
-              prevNotesByKey[`${ex.order}::${ex.catId}`] = ex.notes;
-              if (!prevNotesByCat[ex.catId]) prevNotesByCat[ex.catId] = ex.notes;
-            }
-          });
+          applyPendingWorkingWeights(dk);
+
           const next = planRows.map(mapSupabaseExercise);
-          next.forEach((ex) => {
-            const k = `${ex.order}::${ex.catId}`;
-            if (prevNotesByKey[k]) ex.notes = prevNotesByKey[k];
-            else if (prevNotesByCat[ex.catId]) ex.notes = prevNotesByCat[ex.catId];
+          const usedUids = new Set();
+          const merged = next.map((planEx) => {
+            let currentEx = current.find((ex) => ex.catId === planEx.catId && ex.variant === planEx.variant);
+            if (!currentEx) {
+              currentEx = current.find((ex) => ex.catId === planEx.catId);
+              if (currentEx) {
+                // Si el usuario eligió otra variante del mismo ejercicio, respetarla.
+                planEx.variant = currentEx.variant;
+                planEx.step = currentEx.step !== undefined ? currentEx.step : planEx.step;
+              }
+            }
+            if (currentEx) {
+              if (currentEx.uid) usedUids.add(currentEx.uid);
+            }
+            return mergePreservingUserLoad(planEx, currentEx || null);
           });
-          state.days[dk] = next;
+          // Conservar extras/custom que no estén en el plan oficial.
+          current.forEach((ex) => {
+            if (ex.uid && usedUids.has(ex.uid)) return;
+            if (merged.some((m) => m.catId === ex.catId && m.variant === ex.variant)) return;
+            merged.push(ex);
+          });
+          state.days[dk] = merged;
+          if (dk === 'pierna_b') {
+            const hip = merged.find((ex) => ex.catId === 'hip_thrust_cinturon');
+            const puente = merged.find((ex) => ex.catId === 'puente_gluteos');
+            if (puente) {
+              puente.weightMode = 'total';
+              puente.step = 2.5;
+              if (hip && !puente.notes && hip.notes) puente.notes = hip.notes;
+            }
+            removeOrphanHipThrust(merged);
+          }
           state.appliedPlanSig[dk] = sig;
           changed = true;
         });
@@ -4377,7 +6063,29 @@
           }
         }
         showToast(decision === 'accepted' ? '✅ Sobre carga aceptada — plan actualizado' : 'Cambio rechazado');
-        fetchPlanFromSupabase().then(() => { applyPlanToState({ force: true }); fetchWeeklyReviews(); });
+        fetchPlanFromSupabase().then(() => {
+          if (decision === 'accepted') applyAcceptedChangeLocally(ch);
+          applyPlanToState({ force: true });
+          fetchWeeklyReviews();
+        });
+      }
+
+      function applyAcceptedChangeLocally(ch) {
+        if (!ch || !ch.day_key || ch.field !== 'target_weight_kg') return;
+        const w = Number(String(ch.to_value).replace(',', '.'));
+        if (!Number.isFinite(w)) return;
+        const cat = matchCatalogForSheetRow(ch.exercise_ref || '');
+        const list = state.days[ch.day_key] || [];
+        list.forEach((ex) => {
+          const matches = (cat && ex.catId === cat.id) ||
+            normalizeTxt(ex.name) === normalizeTxt(ch.exercise_ref || '');
+          if (!matches) return;
+          ex.weight = w;
+          ex.workingWeight = w;
+          ex.userWeight = true;
+          ex.nextWeightPending = false;
+          (ex.sets || []).forEach((s) => { s.weight = w; });
+        });
       }
 
       async function applyReviewChangeToPlan(ch) {
@@ -4481,6 +6189,8 @@
       // 12. INIT (RENDER INMEDIATO SIN BLOQUEOS)
       // ============================================================
       function init() {
+        applyCatalogRev();
+        ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => applyPendingWorkingWeights(dk));
         updateSyncStatusUI();
         updateHistoryCount();
         crossDayLoadSync();
@@ -4512,12 +6222,32 @@
           return;
         }
         if ((!state.workoutTimer || state.workoutTimer.status !== 'running') && !dayHasUserEdits(state.days && state.days[state.activeDay])) {
-          state = loadState();
+          state = loadState(history);
           crossDayLoadSync();
           renderWorkoutClock();
         }
         renderActiveView(false);
       });
+
+      window.__formaGymDebug = {
+        getState: () => state,
+        getHistory: () => history,
+        getLastAudit: () => lastAudit,
+        buildAudit,
+        buildAuditDossier,
+        buildGeminiRequest,
+        parseImportBlock,
+        mergePreservingUserLoad,
+        migrateSavedState,
+        applyPlanToState,
+        applyImportedBody,
+        applyImportedExercise,
+        applyImportedSession,
+        getExerciseUsedWeight,
+        computeNextTarget,
+        applyPendingWorkingWeights,
+        applyCatalogRev
+      };
 
       init();
     })();
