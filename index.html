@@ -7,8 +7,24 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Forma">
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F2F2F7">
+  <script>
+    (function () {
+      var cfg = null;
+      try {
+        var raw = localStorage.getItem('forma_theme_v1');
+        cfg = raw ? JSON.parse(raw) : null;
+      } catch (_) { cfg = null; }
+      var mode = cfg && cfg.mode ? cfg.mode : 'auto';
+      var accent = cfg && cfg.accent ? cfg.accent : 'blue';
+      var dark = mode === 'dark'
+        || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.accent = accent;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+    })();
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="manifest" href="./manifest.json">
@@ -25,9 +41,12 @@
           <span class="forma-brand-by">by Luxx</span>
         </div>
         <div class="forma-topbar-actions">
-          <button type="button" class="sync-pill" id="btn-open-sync-sheet" title="Sincronización y respaldos">
-            <span class="sync-dot" id="topbar-sync-dot"></span>
-            <span id="topbar-sync-label">Offline listo</span>
+          <button type="button" class="settings-btn" id="btn-open-settings" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 8.9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"></path>
+            </svg>
+            <span class="settings-status-dot is-hidden" id="topbar-sync-dot" aria-hidden="true"></span>
           </button>
         </div>
       </div>
@@ -465,46 +484,97 @@
     </nav>
   </div>
 
-  <!-- Sync & Backup Modal Sheet -->
-  <div class="sheet-backdrop" id="sync-sheet" role="dialog" aria-modal="true" aria-labelledby="sync-sheet-title">
-    <div class="sheet-panel">
-      <div class="card-header">
-        <h3 class="card-title" id="sync-sheet-title">Cuenta Forma Cloud</h3>
-        <button type="button" class="btn btn-sm" id="btn-close-sync-sheet">Cerrar</button>
-      </div>
+  <!-- Ajustes (pantalla completa) -->
+  <div class="settings-view" id="settings-view" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-topbar">
+      <button type="button" class="settings-back" id="btn-close-settings">← Volver</button>
+      <h2 class="settings-title" id="settings-title">Ajustes</h2>
+      <span class="settings-topbar-spacer" aria-hidden="true"></span>
+    </div>
 
-      <p class="inset-row-desc" style="margin-top:0;">
-        Tu base privada <strong>Forma Cloud (Supabase)</strong> guarda plan, entrenamientos, pesajes y revisiones semanales. La app sigue funcionando 100% offline y sincroniza cuando hay señal.
-      </p>
+    <div class="settings-body">
+      <div class="settings-group-title">Cuenta y conectividad</div>
 
-      <div class="field" style="margin-bottom: 10px;">
-        <label for="supa-email">Mail de la cuenta</label>
-        <input id="supa-email" class="input input-sm" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="tumail@ejemplo.com">
-      </div>
-
-      <div class="field" style="margin-bottom: 10px;">
-        <label for="supa-password">Contraseña</label>
-        <div class="btn-row" style="align-items:stretch;">
-          <input id="supa-password" class="input input-sm" style="flex:1;" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Contraseña de Forma Cloud">
-          <button type="button" class="btn btn-sm" id="btn-supa-toggle-password" aria-label="Mostrar u ocultar contraseña">Ver</button>
+      <div class="inset-list">
+        <div class="settings-status-row">
+          <span class="settings-sync-dot" id="settings-sync-dot" aria-hidden="true"></span>
+          <div>
+            <div class="settings-row-title" id="settings-sync-title">Sin cuenta conectada</div>
+            <div class="settings-row-sub" id="settings-sync-sub">Conectate para respaldar entre dispositivos</div>
+          </div>
         </div>
       </div>
 
-      <div class="sub-label" id="sheet-sync-detail" style="margin-bottom: 10px;">
-        Entrá una sola vez por dispositivo; después la sincronización es automática.
+      <div class="card" id="settings-login-box" hidden>
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="supa-email">Mail</label>
+          <input id="supa-email" class="input input-sm" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="tumail@ejemplo.com">
+        </div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="supa-password">Contraseña</label>
+          <div class="btn-row" style="align-items:stretch;">
+            <input id="supa-password" class="input input-sm" style="flex:1;" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Contraseña de Forma Cloud">
+            <button type="button" class="btn btn-sm" id="btn-supa-toggle-password" aria-label="Mostrar u ocultar contraseña">Ver</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="btn-supa-login">Conectar cuenta</button>
       </div>
 
-      <div class="btn-row" style="margin-bottom: 10px;">
-        <button type="button" class="btn btn-primary btn-sm btn-full" id="btn-supa-login">Conectar</button>
-      </div>
-      <div class="btn-row" style="margin-bottom: 12px;">
-        <button type="button" class="btn btn-sm btn-grow" id="btn-supa-sync-now">Sincronizar ahora</button>
-        <button type="button" class="btn btn-sm" id="btn-supa-logout">Salir</button>
+      <div class="card" id="settings-account-box" hidden>
+        <div class="settings-account-email" id="settings-account-email"></div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm btn-grow" id="btn-supa-sync-now">Sincronizar ahora</button>
+          <button type="button" class="btn btn-sm btn-ghost-danger" id="btn-supa-logout">Cerrar sesión</button>
+        </div>
       </div>
 
-      <div style="padding-top: 10px; border-top: 0.5px solid var(--separator); display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <span class="sub-label" id="sheet-cache-info">Caché PWA lista</span>
-        <button type="button" class="btn btn-sm" id="btn-force-app-update">Actualizar caché app</button>
+      <div class="settings-footnote" id="sheet-sync-detail">Sincroniza automáticamente al abrir la app cuando hay señal.</div>
+
+      <div class="settings-group-title">Apariencia</div>
+      <div class="inset-list">
+        <div class="settings-row-col">
+          <div class="settings-row-title">Tema</div>
+          <div class="segmented" role="group" aria-label="Tema visual">
+            <button type="button" class="seg-btn" data-theme-mode="auto" aria-pressed="false">Automático</button>
+            <button type="button" class="seg-btn" data-theme-mode="light" aria-pressed="false">Claro</button>
+            <button type="button" class="seg-btn" data-theme-mode="dark" aria-pressed="false">Oscuro</button>
+          </div>
+        </div>
+        <div class="settings-row-col">
+          <div class="settings-row-title">Color de acento</div>
+          <div class="theme-swatches" role="group" aria-label="Color de acento">
+            <button type="button" class="theme-swatch" data-theme-accent="blue" aria-pressed="false" aria-label="Azul"><span class="theme-swatch-dot is-blue"></span></button>
+            <button type="button" class="theme-swatch" data-theme-accent="green" aria-pressed="false" aria-label="Verde"><span class="theme-swatch-dot is-green"></span></button>
+            <button type="button" class="theme-swatch" data-theme-accent="indigo" aria-pressed="false" aria-label="Índigo"><span class="theme-swatch-dot is-indigo"></span></button>
+            <button type="button" class="theme-swatch" data-theme-accent="graphite" aria-pressed="false" aria-label="Grafito"><span class="theme-swatch-dot is-graphite"></span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group-title">Datos</div>
+      <div class="inset-list">
+        <button type="button" class="settings-action" id="btn-export-all-json">
+          <span>
+            <span class="settings-row-title">Exportar mis datos</span>
+            <span class="settings-row-sub">Copia completa en formato JSON</span>
+          </span>
+          <span class="settings-chevron" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="settings-action" id="btn-force-app-update">
+          <span>
+            <span class="settings-row-title">Actualizar app</span>
+            <span class="settings-row-sub" id="sheet-cache-info">Versión lista</span>
+          </span>
+          <span class="settings-chevron" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <div class="settings-group-title">Acerca de</div>
+      <div class="inset-list">
+        <div class="settings-kv"><span>Aplicación</span><span>Forma by Luxx</span></div>
+        <div class="settings-kv"><span>Versión</span><span id="about-app-version">v37</span></div>
+        <div class="settings-kv"><span>Plan activo</span><span id="about-plan-version">Sistema Maestro</span></div>
+        <div class="settings-kv"><span>Modo sin conexión</span><span id="about-offline-status">Disponible</span></div>
       </div>
     </div>
   </div>

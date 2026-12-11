@@ -26,6 +26,9 @@
   };
 
   const DEFAULT_SYNC_URL = '';
+  const APP_VERSION = 'v37';
+  const THEME_KEY = 'forma_theme_v1';
+  const THEME_ACCENTS = ['blue', 'green', 'indigo', 'graphite'];
 
   // Forma Cloud (Supabase) — login y REST
   const SUPABASE_URL = 'https://eklxzvtujvisvjtblohf.supabase.co';
@@ -82,8 +85,11 @@
   }
 
   function openLoginSheet() {
-    const sheet = document.getElementById('sync-sheet');
-    if (sheet) sheet.classList.add('is-open');
+    const view = document.getElementById('settings-view');
+    if (!view) return;
+    updateSyncStatusUI();
+    view.classList.add('is-open');
+    document.body.classList.add('is-settings-open');
   }
 
   async function supaLogin(email, password) {
@@ -978,36 +984,141 @@
     }, 1200);
   }
 
+  // ==================== APARIENCIA ====================
+  function readThemeConfig() {
+    try {
+      const raw = localStorage.getItem(THEME_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      const mode = parsed && ['auto', 'light', 'dark'].includes(parsed.mode) ? parsed.mode : 'auto';
+      const accent = parsed && THEME_ACCENTS.includes(parsed.accent) ? parsed.accent : 'blue';
+      return { mode, accent };
+    } catch (_) {
+      return { mode: 'auto', accent: 'blue' };
+    }
+  }
+
+  function resolveDark(mode) {
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+
+  function applyTheme(cfg, broadcast = true) {
+    const dark = resolveDark(cfg.mode);
+    const root = document.documentElement;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.dataset.accent = cfg.accent;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+
+    document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
+      const active = btn.dataset.themeMode === cfg.mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-theme-accent]').forEach((btn) => {
+      const active = btn.dataset.themeAccent === cfg.accent;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    if (broadcast) {
+      ['frame-gym', 'frame-neat'].forEach((id) => {
+        const frame = document.getElementById(id);
+        if (!frame || !frame.contentWindow) return;
+        try {
+          const targetOrigin = location.origin === 'null' ? '*' : location.origin;
+          frame.contentWindow.postMessage({ type: 'forma-theme-changed', mode: cfg.mode, accent: cfg.accent }, targetOrigin);
+        } catch (_) {}
+      });
+    }
+  }
+
+  function setTheme(cfg) {
+    try { localStorage.setItem(THEME_KEY, JSON.stringify(cfg)); } catch (_) {}
+    applyTheme(cfg, true);
+  }
+
   function updateSyncStatusUI() {
     const dot = document.getElementById('topbar-sync-dot');
-    const label = document.getElementById('topbar-sync-label');
     const pendingCount = Object.keys(syncQueue).length;
     const dirty = isCloudDirty();
     const logged = supaLoggedIn();
     const lastErr = String(localStorage.getItem(KEYS.lastSyncError) || '');
-    const sheetDetail = document.getElementById('sheet-sync-detail');
-
     const pendTotal = dirty ? Math.max(1, pendingCount) : pendingCount;
+    const online = navigator.onLine;
 
-    if (!navigator.onLine) {
-      dot.className = 'sync-dot is-offline';
-      label.textContent = pendTotal > 0 ? `Offline (${pendTotal})` : 'Sin conexión';
-    } else if (!logged) {
-      dot.className = 'sync-dot is-pending';
-      label.textContent = 'Conectar cuenta';
-    } else if (pendTotal > 0) {
-      dot.className = 'sync-dot is-pending';
-      label.textContent = lastErr ? 'Reintentar sync' : `Pendiente (${pendTotal})`;
+    let dotClass = 'settings-status-dot is-hidden';
+    let statusClass = '';
+    let title = 'Sin cuenta conectada';
+    let sub = 'Conectate para respaldar entre dispositivos';
+
+    if (!online) {
+      dotClass = 'settings-status-dot is-offline';
+      statusClass = 'is-offline';
+      title = 'Sin conexión';
+      sub = pendTotal > 0
+        ? `Tus datos siguen guardados en el dispositivo · ${pendTotal} pendientes`
+        : 'Tus datos siguen guardados en el dispositivo';
+    } else if (lastErr && logged && pendTotal > 0) {
+      dotClass = 'settings-status-dot is-error';
+      statusClass = 'is-error';
+      title = 'Error de sincronización';
+      sub = lastErr;
+    } else if (!logged || pendTotal > 0) {
+      dotClass = 'settings-status-dot is-pending';
+      statusClass = 'is-pending';
+      if (!logged) {
+        title = 'Sin cuenta conectada';
+        sub = 'Conectate para respaldar entre dispositivos';
+      } else {
+        title = `Pendiente (${pendTotal})`;
+        sub = 'Se sincronizará automáticamente al tener señal';
+      }
     } else {
-      dot.className = 'sync-dot';
-      label.textContent = swReady ? 'Sincronizado' : 'En línea';
+      const lastIso = localStorage.getItem(KEYS.lastSync);
+      const session = getSupaSession();
+      title = 'Sincronizado';
+      sub = lastIso
+        ? `${session && session.email ? session.email + ' · ' : ''}Último sync: ${new Date(lastIso).toLocaleString('es-AR')}`
+        : 'Todo al día';
+      statusClass = 'is-ok';
     }
 
-    if (sheetDetail) {
-      sheetDetail.textContent = logged
-        ? `Plan ${PLAN_VERSION ? PLAN_VERSION : 'local'} · Sincronización automática al abrir con internet.`
-        : 'Entrá con tu mail y contraseña de Forma Cloud (una sola vez por dispositivo).';
+    if (dot) dot.className = dotClass;
+
+    const syncDot = document.getElementById('settings-sync-dot');
+    if (syncDot) syncDot.className = `settings-sync-dot ${statusClass}`;
+    const titleEl = document.getElementById('settings-sync-title');
+    if (titleEl) titleEl.textContent = title;
+    const subEl = document.getElementById('settings-sync-sub');
+    if (subEl) subEl.textContent = sub;
+
+    const loginBox = document.getElementById('settings-login-box');
+    const accountBox = document.getElementById('settings-account-box');
+    if (loginBox) loginBox.hidden = logged;
+    if (accountBox) accountBox.hidden = !logged;
+    const emailEl = document.getElementById('settings-account-email');
+    if (emailEl) {
+      const session = getSupaSession();
+      emailEl.textContent = logged ? (session && session.email ? session.email : 'Cuenta conectada') : '';
     }
+
+    const detail = document.getElementById('sheet-sync-detail');
+    if (detail) {
+      detail.textContent = logged
+        ? 'Sincroniza automáticamente al abrir la app cuando hay señal.'
+        : 'Entrá una sola vez por dispositivo para sincronizar con Forma Cloud.';
+    }
+
+    const aboutPlan = document.getElementById('about-plan-version');
+    if (aboutPlan) aboutPlan.textContent = PLAN_VERSION || 'Sistema Maestro';
+    const aboutOffline = document.getElementById('about-offline-status');
+    if (aboutOffline) aboutOffline.textContent = swReady ? 'Listo' : 'Disponible';
+    const aboutVersion = document.getElementById('about-app-version');
+    if (aboutVersion) aboutVersion.textContent = APP_VERSION;
+    const cacheInfo = document.getElementById('sheet-cache-info');
+    if (cacheInfo) cacheInfo.textContent = swReady ? 'Versión lista' : 'Reiniciá la caché offline';
   }
 
   async function syncWithSupabase(manual = false) {
@@ -1105,6 +1216,33 @@
         setTimeout(() => syncWithSupabase(false), 200);
       }
     }
+  }
+
+  // ==================== EXPORTACIÓN DE DATOS ====================
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportJson() {
+    const payload = {
+      app: 'Forma by Luxx',
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      logs,
+      factors,
+      customEquivalences,
+      mealExtras
+    };
+    downloadFile(`forma_luxx_datos_${getTodayIso()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    showToast('Copia de tus datos descargada');
   }
 
   // ==================== MEALS MODULE ====================
@@ -1523,7 +1661,7 @@
       renderHistoryList(Object.keys(logs).sort().reverse());
     });
 
-    const syncSheet = document.getElementById('sync-sheet');
+    const settingsView = document.getElementById('settings-view');
     const emailIn = document.getElementById('supa-email');
     const passIn = document.getElementById('supa-password');
     const togglePassBtn = document.getElementById('btn-supa-toggle-password');
@@ -1532,19 +1670,25 @@
       passIn.type = hidden ? 'text' : 'password';
       togglePassBtn.textContent = hidden ? 'Ocultar' : 'Ver';
     });
-    document.getElementById('btn-open-sync-sheet').addEventListener('click', () => {
+
+    const openSettings = () => {
       const s = getSupaSession();
       if (s && s.email) emailIn.value = s.email;
       passIn.value = '';
       updateSyncStatusUI();
-      syncSheet.classList.add('is-open');
+      settingsView.classList.add('is-open');
+      document.body.classList.add('is-settings-open');
+    };
+    const closeSettings = () => {
+      settingsView.classList.remove('is-open');
+      document.body.classList.remove('is-settings-open');
+    };
+    document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && settingsView.classList.contains('is-open')) closeSettings();
     });
-    document.getElementById('btn-close-sync-sheet').addEventListener('click', () => {
-      syncSheet.classList.remove('is-open');
-    });
-    syncSheet.addEventListener('click', (e) => {
-      if (e.target === syncSheet) syncSheet.classList.remove('is-open');
-    });
+
     document.getElementById('btn-supa-login').addEventListener('click', () => {
       const email = emailIn.value.trim();
       const password = passIn.value;
@@ -1552,9 +1696,8 @@
         showToast('Ingresá mail y contraseña.');
         return;
       }
-      supaLogin(email, password).then((ok) => {
-        if (ok) syncSheet.classList.remove('is-open');
-      });
+      supaLogin(email, password);
+      passIn.value = '';
     });
     document.getElementById('btn-supa-sync-now').addEventListener('click', () => {
       updateSyncStatusUI();
@@ -1568,6 +1711,23 @@
       notifyOtherModules('forma-cloud-synced');
       showToast('Sesión cerrada');
     });
+
+    document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cfg = readThemeConfig();
+        cfg.mode = btn.dataset.themeMode;
+        setTheme(cfg);
+      });
+    });
+    document.querySelectorAll('[data-theme-accent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cfg = readThemeConfig();
+        cfg.accent = btn.dataset.themeAccent;
+        setTheme(cfg);
+      });
+    });
+
+    document.getElementById('btn-export-all-json').addEventListener('click', exportJson);
     document.getElementById('btn-force-app-update').addEventListener('click', clearCacheAndReload);
 
     // Meals: Raw <-> Cooked
@@ -1711,6 +1871,18 @@
     } catch (_) {
       homeChartRange = 'all';
     }
+    const themeCfg = readThemeConfig();
+    applyTheme(themeCfg, true);
+    const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (darkMq) {
+      const onSchemeChange = () => {
+        const cfg = readThemeConfig();
+        if (cfg.mode === 'auto') applyTheme(cfg, true);
+      };
+      if (darkMq.addEventListener) darkMq.addEventListener('change', onSchemeChange);
+      else if (darkMq.addListener) darkMq.addListener(onSchemeChange);
+    }
+
     const todayIso = getTodayIso();
     document.getElementById('ex-date').value = todayIso;
     loadDateIntoHomeForm(todayIso);
@@ -1726,7 +1898,7 @@
     }
 
     if (navigator.onLine && supaLoggedIn()) {
-      setTimeout(() => syncWithSupabase(false), 350);
+      setTimeout(() => syncWithSupabase(false), 150);
     }
   }
 

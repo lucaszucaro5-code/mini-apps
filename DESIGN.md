@@ -52,6 +52,14 @@
 - **Corner Radii:** `16px` (tarjetas agrupadas), `12px` (campos y sub-tarjetas), `10px` (botones), `999px` (píldoras de estado).
 - **Depth:** Separadores hairline de `1px` y sutil sombra difusa en superficies elevadas en Light Mode; contraste tonal puro (`#000000` / `#1C1C1E` / `#2C2C2E`) en Dark Mode.
 
+## Temas y acentos
+
+- **Clave:** `forma_theme_v1` → `{"mode":"auto|light|dark","accent":"blue|green|indigo|graphite"}`.
+- **Resolución:** un bootstrap síncrono en el `<head>` de `index.html`, `neat/index.html` y `gym/index.html` lee la clave, resuelve `auto` con `prefers-color-scheme`, escribe `document.documentElement.dataset.theme` / `dataset.accent` y ajusta `<meta name="theme-color">` (anti-FOUC).
+- **CSS:** los tokens oscuros viven en `:root[data-theme="dark"]`; cada acento define `--accent`, `--accent-btn`, `--accent-soft`, `--accent-ink` y —en `neat`/`gym`— `--primary`, `--primary-strong`, `--btn-primary`, `--accent-container`. Sin `@media (prefers-color-scheme)` en CSS.
+- **Sincronización:** al cambiar tema o acento, `app.js` guarda la clave y envía `postMessage({ type: 'forma-theme-changed', mode, accent })` a `frame-gym` y `frame-neat`; los módulos validan `e.origin` y aplican el tema en caliente.
+- **Superficie:** Ajustes es una pantalla completa (`#settings-view`) estilo iOS Inset Grouped con 4 grupos: Cuenta y conectividad, Apariencia, Datos y Acerca de.
+
 ## Signature Component Patterns
 - **`UISegmentedControl` Web:** Fondo `--surface-2`, pill activo `--surface` con sombra sutil `0 1px 3px rgba(0,0,0,0.12)`.
 - **Tarjeta Resultado de Balanza (`Meals`):** Cifra protagonista en `32px–36px` tabular (`Pesá X g`), explicación directa debajo (`Descontás Y g · Factor Z`).

@@ -378,8 +378,32 @@
     }
   }
 
+  const themeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  if (themeMq && themeMq.addEventListener) {
+    themeMq.addEventListener('change', () => {
+      try {
+        const rawTheme = localStorage.getItem('forma_theme_v1');
+        const cfg = rawTheme ? JSON.parse(rawTheme) : null;
+        if (!cfg || cfg.mode === 'auto') applyTheme('auto', cfg && cfg.accent);
+      } catch (_) {}
+    });
+  }
+
+  function applyTheme(mode, accent) {
+    const dark = mode === 'dark'
+      || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.accent = accent || 'blue';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+  }
+
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === 'forma-theme-changed') {
+      applyTheme(e.data.mode, e.data.accent);
+      return;
+    }
     if (e.data.type === 'forma-logs-updated' || e.data.type === 'forma-cloud-synced') {
       loadSliderState();
       loadLogs();

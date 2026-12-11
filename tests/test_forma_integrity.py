@@ -432,6 +432,81 @@ assert.ok(/5 km\/h/.test(treadmill.detail) && /6%/.test(treadmill.detail), `Deta
         self.assertIn("btn-history-more", shell)
         self.assertIn("KEYS.chartRange", (REPO_ROOT / "app.js").read_text(encoding="utf-8"))
 
+    def test_settings_and_theme_system(self) -> None:
+        shell = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        app = (REPO_ROOT / "app.js").read_text(encoding="utf-8")
+        css = (REPO_ROOT / "styles.css").read_text(encoding="utf-8")
+        neat_html = (REPO_ROOT / "neat" / "index.html").read_text(encoding="utf-8")
+        neat_css = (REPO_ROOT / "neat" / "styles.css").read_text(encoding="utf-8")
+        neat_js = (REPO_ROOT / "neat" / "app.js").read_text(encoding="utf-8")
+        gym = (REPO_ROOT / "gym" / "index.html").read_text(encoding="utf-8")
+
+        for needle in [
+            'id="btn-open-settings"', 'id="settings-view"', 'id="btn-close-settings"',
+            'data-theme-mode="auto"', 'data-theme-mode="light"', 'data-theme-mode="dark"',
+            'data-theme-accent="blue"', 'data-theme-accent="green"',
+            'data-theme-accent="indigo"', 'data-theme-accent="graphite"',
+            'id="btn-export-all-json"', 'id="about-app-version"',
+            'id="settings-login-box"', 'id="settings-account-box"',
+        ]:
+            self.assertIn(needle, shell, f"Falta {needle} en Ajustes")
+        for needle in ['id="supa-email"', 'id="supa-password"', 'btn-supa-login', 'btn-supa-logout']:
+            self.assertIn(needle, shell, f"Falta el invariante {needle} del login")
+        self.assertNotIn('id="sync-sheet"', shell, "El sheet viejo debe estar reemplazado por Ajustes")
+        self.assertNotIn('btn-open-sync-sheet', shell, "El pill viejo debe estar reemplazado por el engranaje")
+
+        self.assertIn("forma_theme_v1", app, "Falta la clave de tema")
+        self.assertIn("THEME_ACCENTS", app)
+        self.assertIn("forma-theme-changed", app, "Falta el postMessage de tema a los iframes")
+        self.assertIn('data-theme="dark"', css)
+        self.assertNotIn("prefers-color-scheme: dark", css,
+                         "El tema debe resolverse por data-theme, no por media query")
+        for accent in ("green", "indigo", "graphite"):
+            self.assertIn(f'data-accent="{accent}"', css)
+        for doc in (shell, neat_html, gym):
+            self.assertIn("forma_theme_v1", doc, "Falta el bootstrap anti-FOUC del tema")
+            self.assertIn("dataset.theme", doc)
+        self.assertIn('data-theme="dark"', neat_css)
+        self.assertNotIn("prefers-color-scheme: dark", neat_css)
+        self.assertIn("forma-theme-changed", neat_js)
+
+    def test_theme_bootstrap_resolution_in_node(self) -> None:
+        html = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html, re.I)
+        bootstrap = next((s for s in scripts if "forma_theme_v1" in s), "")
+        self.assertTrue(bootstrap, "No se encontró el bootstrap de tema en index.html")
+        node_runner = r"""
+const vm = require('node:vm');
+const assert = require('node:assert');
+const source = __SOURCE__;
+
+function run(stored, systemDark) {
+  const meta = { content: null, setAttribute(k, v) { if (k === 'content') this.content = v; } };
+  const documentElement = { dataset: {} };
+  const sandbox = {
+    localStorage: { getItem: (key) => (key === 'forma_theme_v1' ? stored : null) },
+    window: { matchMedia: () => ({ matches: systemDark }) },
+    document: { documentElement, querySelector: () => meta }
+  };
+  vm.runInNewContext(source, sandbox, { filename: 'theme-bootstrap.js' });
+  return { theme: documentElement.dataset.theme, accent: documentElement.dataset.accent, meta: meta.content };
+}
+
+assert.equal(run(null, true).theme, 'dark', 'auto + OS oscuro debe dar dark');
+assert.equal(run(null, false).theme, 'light', 'auto + OS claro debe dar light');
+assert.equal(run(JSON.stringify({ mode: 'light', accent: 'green' }), true).theme, 'light', 'light debe forzar claro');
+assert.equal(run(JSON.stringify({ mode: 'dark', accent: 'indigo' }), false).theme, 'dark', 'dark debe forzar oscuro');
+assert.equal(run(JSON.stringify({ mode: 'auto', accent: 'graphite' }), true).accent, 'graphite');
+const broken = run('{no-json', true);
+assert.equal(broken.theme, 'dark', 'JSON corrupto debe caer en auto');
+assert.equal(broken.accent, 'blue', 'JSON corrupto debe usar azul');
+assert.equal(run(JSON.stringify({ mode: 'dark', accent: 'graphite' }), false).meta, '#000000');
+console.log('THEME_BOOTSTRAP_OK');
+""".replace("__SOURCE__", json.dumps(bootstrap))
+        proc = subprocess.run(["node", "-e", node_runner], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(proc.returncode, 0, f"Fallo en el bootstrap de tema:\n{proc.stderr}")
+        self.assertIn("THEME_BOOTSTRAP_OK", proc.stdout)
+
     def test_no_missing_dom_ids_or_css_tokens(self) -> None:
         modules = [
             ("root", "index.html", ["app.js"], ["styles.css"]),

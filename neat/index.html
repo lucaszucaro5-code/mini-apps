@@ -7,8 +7,24 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="NEAT v7.2">
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F2F2F7">
+  <script>
+    (function () {
+      var cfg = null;
+      try {
+        var raw = localStorage.getItem('forma_theme_v1');
+        cfg = raw ? JSON.parse(raw) : null;
+      } catch (_) { cfg = null; }
+      var mode = cfg && cfg.mode ? cfg.mode : 'auto';
+      var accent = cfg && cfg.accent ? cfg.accent : 'blue';
+      var dark = mode === 'dark'
+        || (mode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.accent = accent;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+    })();
+  </script>
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="manifest" href="./manifest.json">
@@ -77,7 +93,7 @@
       </article>
 
       <div class="section-caption-row">
-        <div class="section-caption">Calculadora y Carga por Actividad</div>
+        <div class="section-caption">Calculadora de actividad</div>
         <span class="lumi-slider-hint" id="neat-ref-weight">Peso de referencia: 72,7 kg</span>
       </div>
 

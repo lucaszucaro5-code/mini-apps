@@ -32,9 +32,10 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 ## Capabilities and Constraints
 
 - **Barra de navegación inferior fija (4 secciones):** `Home` · `Gym` · `NEAT` · `Meals`.
-- **`Home`:** Estado general del día y avance al Hito 1, promedio móvil de 7 días, gráfico de tendencia de peso, carga/edición rápida de peso/cintura/GC%/pasos, historial pre-sembrado desde `21/09/2026`, estado de sync híbrido y exportación de planilla.
+- **`Home`:** Estado general del día y avance al Hito 1, promedio móvil de 7 días, gráfico de tendencia de peso, carga/edición rápida de peso/cintura/GC%/pasos, historial paginado (15 + "Ver todos") y acceso a Ajustes desde el engranaje.
+- **`Ajustes` (pantalla completa):** Cuenta y conectividad de Forma Cloud (login único por dispositivo, sync automática al abrir, estado y último sync), **Apariencia** (tema Automático/Claro/Oscuro y 4 colores de acento que se aplican a Home, Gym y NEAT), Datos (exportación única en JSON y actualización de caché) y Acerca de (versión, plan activo y modo offline).
 - **`Gym`:** Tracker Torso/Pierna A-B con reloj global flotante, descansos automáticos (`2 min` / `90 s`), straps solo en espalda, Deadbug 3 series, SportClub Δ, peso de trabajo persistente por ejercicio, progresión automática (tope de reps → sube el salto real de la máquina; si no, +1 rep), override manual “Subir la próxima”, auditoría local con copia para Gemini y puente de importación `FORMA_IMPORT_V1`.
-- **`NEAT`:** Simulador y acumulador diario por actividad (calle con velocidad editable `3,0-7,5 km/h`, cinta con velocidad `3,0-7,5 km/h` e inclinación `2-9%` bajo física Looney et al. 2019, bicicleta MTB con física en watts `12-30 km/h`, pasos extra).
+- **`NEAT`:** Simulador y acumulador diario por actividad (calle con velocidad editable `3,0-7,5 km/h`, cinta con velocidad `3,0-7,5 km/h` e inclinación `2-9%` bajo física Looney et al. 2019, bicicleta MTB con física en watts `12-30 km/h`, pasos extra), con **autoguardado** del día, peso de referencia tomado de los pesajes de Home y borrado seguro que conserva las medidas.
 - **`Meals`:** Calculadora `Crudo ↔ Cocido` con Modo Papa/Unidad Testigo + factores editables, reemplazos parciales/equivalencias (`Turrón ↔ Avena` y matriz oficial), sumador de extras de fin de semana con impacto semanal y referencia offline del menú diario.
 - **Compatibilidad de rutas:** Mantener accesibles `/neat/` y `/gym/` para marcadores previos de iOS Safari.
 
