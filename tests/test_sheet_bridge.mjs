@@ -183,15 +183,20 @@ vm.runInContext(source, context, { filename: 'forma_sheet_bridge.gs' });
 
 const bodyCount = vm.runInContext('syncBodyLogs_()', context);
 assert.equal(bodyCount, 2, 'Deben sincronizarse 2 fechas de pesajes');
-const bodyReq = requests.find((r) => r.url.includes('/rest/v1/body_logs'));
-assert.ok(bodyReq, 'Debe haber request de body_logs');
-assert.equal(bodyReq.payload.length, 2);
-const body1010 = bodyReq.payload.find((r) => r.date === '2026-12-10');
+const bodyReqs = requests.filter((r) => r.url.includes('/rest/v1/body_logs'));
+assert.ok(bodyReqs.length, 'Debe haber requests de body_logs');
+bodyReqs.forEach((req) => {
+  const keys = req.payload.map((row) => Object.keys(row).sort().join(','));
+  assert.equal(new Set(keys).size, 1, 'Cada request de body_logs debe tener las mismas claves');
+});
+const bodyRows = bodyReqs.flatMap((r) => r.payload);
+assert.equal(bodyRows.length, 2);
+const body1010 = bodyRows.find((r) => r.date === '2026-12-10');
 assert.ok(body1010, 'Debe estar el 10/12');
 assert.equal(body1010.weight_kg, 70.6);
 assert.equal(body1010.steps, 9404);
 assert.equal(body1010.notes, 'Nota de prueba');
-const body1209 = bodyReq.payload.find((r) => r.date === '2026-12-09');
+const body1209 = bodyRows.find((r) => r.date === '2026-12-09');
 assert.equal(body1209.bodyfat_pct, 16.08);
 assert.equal(body1209.waist_cm, 82.5);
 

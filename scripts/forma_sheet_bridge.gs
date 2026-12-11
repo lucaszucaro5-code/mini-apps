@@ -201,7 +201,17 @@ function syncBodyLogs_() {
   const uid = getUserId_();
   const rows = Object.keys(byDate).map((date) => Object.assign({ user_id: uid }, byDate[date]));
   if (!rows.length) return 0;
-  supaFetch_('/rest/v1/body_logs?on_conflict=user_id,date', 'post', rows, 'resolution=merge-duplicates,return=minimal');
+  // PostgREST exige que todos los objetos de un mismo lote tengan las mismas claves.
+  // Agrupamos por firma de claves para no mandar campos ausentes como null y pisar datos.
+  const batches = {};
+  rows.forEach((row) => {
+    const key = Object.keys(row).sort().join('|');
+    if (!batches[key]) batches[key] = [];
+    batches[key].push(row);
+  });
+  Object.keys(batches).forEach((key) => {
+    supaFetch_('/rest/v1/body_logs?on_conflict=user_id,date', 'post', batches[key], 'resolution=merge-duplicates,return=minimal');
+  });
   return rows.length;
 }
 
