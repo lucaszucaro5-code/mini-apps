@@ -5,7 +5,7 @@
  * 1. Abrir el Sheet "Sistema Maestro v8.0".
  * 2. Extensiones → Apps Script.
  * 3. Pegar este archivo en Code.gs y el appsscript.json.
- * 4. Ejecutar configurar() y completar URL, secret y email.
+ * 4. Ejecutar configurar() y completar URL, secret y email o User ID.
  * 5. Ejecutar instalarTrigger().
  * 6. Autorizar los permisos cuando Google los pida.
  *
