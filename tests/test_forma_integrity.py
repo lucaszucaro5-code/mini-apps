@@ -1089,8 +1089,31 @@ assert.equal(gList.filter((e) => e.catId === 'gemelo_multipower').length, 1, 'De
 const gMulti = gList.find((e) => e.catId === 'gemelo_multipower');
 assert.equal(gMulti.weightMode, 'total');
 assert.equal(gMulti.step, 3.5);
-assert.equal(gMulti.weight, 0, 'El peso inicial queda a definir por Lucas');
+assert.equal(gMulti.weight, 40, 'El peso inicial bilateral debe quedar en 40 kg totales');
 assert.equal(g.sandbox.__formaGymDebug.getState().catalogRev, 2);
+
+// --- Run 12a: si el Multipower ya existe con peso 0, la migración lo completa a 40 ---
+const gZero = makeHarness({ sm_gym_state_v1: JSON.stringify({
+  activeDay: 'torso_a', catalogRev: 1,
+  days: { pierna_a: [{ ...gMulti, weight: 0, workingWeight: 0, userWeight: false, sets: [{ reps: 12, weight: 0, done: false, doneL: false, doneR: false }] }] }
+}) });
+const gZeroEx = gZero.sandbox.__formaGymDebug.getState().days.pierna_a.find((e) => e.catId === 'gemelo_multipower');
+assert.equal(gZeroEx.weight, 40, 'El peso 0 de la migración anterior debe completarse a 40');
+assert.equal(gZeroEx.workingWeight, 40);
+assert.equal(gZeroEx.userWeight, true);
+const gOld = makeHarness({ sm_gym_state_v1: JSON.stringify({
+  activeDay: 'torso_a', catalogRev: 1,
+  days: { pierna_a: [{
+    uid: 'test_gem_old', catId: 'gemelo_multipower', name: 'Gemelo Parado en Multipower (Agarre desde Abajo)',
+    variant: 'Barra desde abajo', variants: ['Barra desde abajo'], order: '5', weight: 0, weightMode: 'total',
+    userWeight: false, notes: '', sets: [{ reps: 12, weight: 0, done: false, doneL: false, doneR: false }]
+  }] }
+}) });
+const gOldEx = gOld.sandbox.__formaGymDebug.getState().days.pierna_a.find((e) => e.catId === 'gemelo_multipower');
+assert.equal(gOldEx.variants.includes('Bilateral (ambas piernas)'), true, 'Debe migrar la variante vieja a Bilateral');
+assert.equal(gOldEx.variants.includes('Unilateral (una pierna)'), true, 'Debe agregar la variante Unilateral');
+assert.equal(gOldEx.variant, 'Bilateral (ambas piernas)');
+assert.equal(gOldEx.weight, 40);
 
 // --- Run 13: con Gemelos Step en curso no se toca; al cerrar, migra ---
 const gStepBusy = { ...gStep, sets: [{ reps: 14, weight: 20, done: true, doneL: true, doneR: true }] };
@@ -1131,6 +1154,20 @@ gBothBusyList = gBothBusy.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(gBothBusyList.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe salir el Step huérfano');
 assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 2);
 
+// --- Run 12d: con catalogRev 2, un Gemelo viejo (0 kg / variante Barra) se repara ---
+const gRev2 = makeHarness({ sm_gym_state_v1: JSON.stringify({
+  activeDay: 'torso_a', catalogRev: 2,
+  days: { pierna_a: [{
+    uid: 'test_gem_rev2', catId: 'gemelo_multipower', name: 'Gemelo Parado en Multipower (Agarre desde Abajo)',
+    variant: 'Barra desde abajo', variants: ['Barra desde abajo'], order: '5', weight: 0, weightMode: 'total',
+    userWeight: false, notes: '', sets: [{ reps: 12, weight: 0, done: false, doneL: false, doneR: false }]
+  }] }
+}) });
+const gRev2Ex = gRev2.sandbox.__formaGymDebug.getState().days.pierna_a.find((e) => e.catId === 'gemelo_multipower');
+assert.equal(gRev2Ex.weight, 40, 'Con rev 2 el Gemelo viejo debe repararse a 40');
+assert.equal(gRev2Ex.variant, 'Bilateral (ambas piernas)');
+assert.equal(gRev2Ex.variants.includes('Unilateral (una pierna)'), true);
+
 // --- Run 14: el fin de sesión aplica el criterio automático ---
 const rProg = makeHarness();
 const stProg = rProg.sandbox.__formaGymDebug.getState();
@@ -1144,6 +1181,12 @@ const pressAfterProg = rProg.sandbox.__formaGymDebug.getState().days.torso_a.fin
 assert.equal(pressAfterProg.workingWeight, 22.5, 'El fin de sesión debe aplicar la subida por criterio');
 assert.equal(pressAfterProg.sets[0].reps, 8, 'El fin de sesión debe resetear el objetivo al piso del rango');
 assert.equal(pressAfterProg.nextWeightPending, true);
+const histAfterFirst = rProg.sandbox.__formaGymDebug.getHistory().length;
+rProg.doc.getElementById('finish-workout-btn').click();
+const pressAfterDouble = rProg.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+assert.equal(pressAfterDouble.workingWeight, 22.5, 'El doble fin no debe revertir la subida');
+assert.equal(pressAfterDouble.sets[0].reps, 8, 'El doble fin no debe cambiar el objetivo de reps');
+assert.equal(rProg.sandbox.__formaGymDebug.getHistory().length, histAfterFirst, 'El doble fin no debe duplicar la sesión vacía');
 """
         runner_fd, runner_path = tempfile.mkstemp(suffix="-gym-runtime.js", text=True)
         try:

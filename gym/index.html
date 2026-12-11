@@ -2206,7 +2206,7 @@
           repMin: 12,
           repMax: 15,
           defaultSets: [12, 12, 12, 12],
-          defaultWeight: 0,
+          defaultWeight: 40,
           defaultMode: 'total',
           step: 3.5,
           equipType: 'multipower (+1,75 kg/lado)',
@@ -2214,9 +2214,10 @@
           restSec: 90,
           badges: ['🛡️ Barra desde abajo', 'Sin apoyar en cuello', 'Pausa 2 s abajo'],
           cue: 'Barra a la altura de la cadera, agarrada desde abajo como si fueran mancuernas; nunca apoyar la barra en el cuello. Subir con pausa estricta de 2 s en el estiramiento de abajo.',
-          refS7: 'Nuevo · peso inicial a definir por Lucas',
+          refS7: '40 kg totales (20 kg por lado) · 4×12-15',
           variants: [
-            { name: 'Barra desde abajo', mode: 'total', weight: 0, step: 3.5 }
+            { name: 'Bilateral (ambas piernas)', mode: 'total', weight: 40, step: 3.5 },
+            { name: 'Unilateral (una pierna)', mode: 'total', weight: 20, step: 3.5 }
           ]
         },
         hiperextensiones: {
@@ -3084,6 +3085,18 @@
           const multi = list[multiIdx];
           multi.weightMode = 'total';
           multi.step = 3.5;
+          const cat = EXERCISE_CATALOG.gemelo_multipower;
+          if (cat && Array.isArray(cat.variants) && cat.variants.length) {
+            const names = cat.variants.map((v) => v.name);
+            multi.variants = names;
+            if (!names.includes(multi.variant)) multi.variant = names[0];
+          }
+          if (!Number.isFinite(Number(multi.weight)) || Number(multi.weight) === 0) {
+            multi.weight = 40;
+            multi.workingWeight = 40;
+            multi.userWeight = true;
+            (multi.sets || []).forEach((s) => { s.weight = 40; });
+          }
           if (stepIdx >= 0 && !removeOrphanGemelosStep(list)) return false;
           return true;
         }
@@ -3094,10 +3107,10 @@
           const fresh = createExerciseInstance({ order: old.order, catId: 'gemelo_multipower' });
           fresh.uid = old.uid;
           fresh.notes = old.notes || '';
-          fresh.weight = 0;
-          fresh.workingWeight = 0;
-          fresh.userWeight = false;
-          (fresh.sets || []).forEach((s) => { s.weight = 0; });
+          fresh.weight = 40;
+          fresh.workingWeight = 40;
+          fresh.userWeight = true;
+          (fresh.sets || []).forEach((s) => { s.weight = 40; });
           list[stepIdx] = fresh;
           return true;
         }
@@ -3107,18 +3120,52 @@
         });
         if (insertAt < 0) insertAt = list.length;
         const fresh = createExerciseInstance({ order: '5', catId: 'gemelo_multipower' });
-        fresh.weight = 0;
-        fresh.workingWeight = 0;
-        fresh.userWeight = false;
-        fresh.sets.forEach((s) => { s.weight = 0; });
+        fresh.weight = 40;
+        fresh.workingWeight = 40;
+        fresh.userWeight = true;
+        fresh.sets.forEach((s) => { s.weight = 40; });
         list.splice(insertAt, 0, fresh);
         return true;
+      }
+
+      function repairGemeloMultipower() {
+        const list = state.days && state.days.pierna_a;
+        if (!Array.isArray(list)) return false;
+        const multi = list.find((ex) => ex.catId === 'gemelo_multipower');
+        if (!multi) return false;
+        let changed = false;
+        const cat = EXERCISE_CATALOG.gemelo_multipower;
+        if (cat && Array.isArray(cat.variants) && cat.variants.length) {
+          const names = cat.variants.map((v) => v.name);
+          if (JSON.stringify(multi.variants) !== JSON.stringify(names)) {
+            multi.variants = names;
+            changed = true;
+          }
+          if (!names.includes(multi.variant)) {
+            multi.variant = names[0];
+            changed = true;
+          }
+        }
+        if (multi.weightMode !== 'total') { multi.weightMode = 'total'; changed = true; }
+        if (Number(multi.step) !== 3.5) { multi.step = 3.5; changed = true; }
+        if ((!Number.isFinite(Number(multi.weight)) || Number(multi.weight) === 0) && multi.userWeight !== true) {
+          multi.weight = 40;
+          multi.workingWeight = 40;
+          multi.userWeight = true;
+          (multi.sets || []).forEach((s) => { s.weight = 40; });
+          changed = true;
+        }
+        return changed;
       }
 
       function applyCatalogRev() {
         if (!state) return false;
         const rev = Number(state.catalogRev) || 0;
-        if (rev >= 2) return false;
+        const repaired = repairGemeloMultipower();
+        if (rev >= 2) {
+          if (repaired) saveState({ silent: true });
+          return repaired;
+        }
         let changed = false;
 
         if (rev < 1) {
@@ -4414,6 +4461,18 @@
         if (!anyDone && !confirm('No marcaste ninguna serie con ✓. ¿Guardar la sesión igual con las repeticiones actuales?')) {
           return;
         }
+        if (!anyDone) {
+          const hasManualMark = exercises.some((ex) => ex.progressionMark);
+          const hasEdits = exercises.some((ex) => ex.weightEdited || ex.repsEdited);
+          if (!hasManualMark && !hasEdits) {
+            const todayIso = localIsoDate();
+            const alreadySaved = history.some((r) => r.dayId === state.activeDay && historyRecordLocalDate(r) === todayIso);
+            if (alreadySaved) {
+              showToast('Esta sesión ya está guardada hoy; no hay series nuevas para agregar');
+              return;
+            }
+          }
+        }
         const elapsedMs = getWorkoutElapsedMs();
         const tpl = DAYS_TEMPLATE[state.activeDay];
         const now = new Date();
@@ -4455,6 +4514,12 @@
 
         // Reset checks & timers for next session applying the progression criterion.
         exercises.forEach((ex) => {
+          if (!anyDone && !ex.progressionMark) {
+            ex.weightEdited = false;
+            ex.repsEdited = false;
+            ex.sets.forEach((s) => { s.done = false; s.doneL = false; s.doneR = false; });
+            return;
+          }
           const target = computeNextTarget(ex);
           const step = Number(ex.step) || 0;
           ex.workingWeight = target.weight;
@@ -4627,6 +4692,12 @@
         const m = String(d.getMonth() + 1).padStart(2, '0');
         const day = String(d.getDate()).padStart(2, '0');
         return `${y}-${m}-${day}`;
+      }
+
+      function historyRecordLocalDate(record) {
+        if (!record || !record.isoDate) return '';
+        const d = new Date(record.isoDate);
+        return Number.isNaN(d.getTime()) ? String(record.isoDate).slice(0, 10) : localIsoDate(d);
       }
 
       function startOfWeekDate(d = new Date()) {
@@ -4977,7 +5048,7 @@
         ];
         if (audit.latest) {
           const mins = audit.latest.durationSec ? Math.round(audit.latest.durationSec / 60) : 0;
-          lines.push(`ultima_sesion: ${audit.latest.dayId} | ${String(audit.latest.isoDate).slice(0, 10)}${mins ? ` | ${mins} min` : ''}`);
+          lines.push(`ultima_sesion: ${audit.latest.dayId} | ${historyRecordLocalDate(audit.latest)}${mins ? ` | ${mins} min` : ''}`);
         }
         lines.push('', 'EJERCICIOS ÚLTIMA SESIÓN:');
         (audit.latest && audit.latest.exercises || []).forEach((ex) => {
@@ -5308,7 +5379,7 @@
           if (parsed.isTemplate && exerciseChanges === 0) {
             appendImportPreview('info', 'Plantilla sin cambios: pedile a Gemini que devuelva el bloque actualizado.');
           } else if (exerciseChanges) {
-            const existingSession = history.find((r) => String(r.isoDate || '').slice(0, 10) === parsed.date && r.dayId === parsed.session);
+            const existingSession = history.find((r) => historyRecordLocalDate(r) === parsed.date && r.dayId === parsed.session);
             if (existingSession) {
               appendImportPreview('warn', `Ya existe una sesión de ${sessionTitle} del ${parsed.date}: se actualizará y se conservan tus notas.`);
             }
@@ -5419,7 +5490,7 @@
         const dateIso = parsed.date;
         if (!DAYS_TEMPLATE[dayId]) return null;
         const tpl = DAYS_TEMPLATE[dayId];
-        const existingIdx = history.findIndex((r) => String(r.isoDate || '').slice(0, 10) === dateIso && r.dayId === dayId);
+        const existingIdx = history.findIndex((r) => historyRecordLocalDate(r) === dateIso && r.dayId === dayId);
         const record = existingIdx >= 0 ? history[existingIdx] : {
           id: `sess_${Date.now()}`,
           dayId,

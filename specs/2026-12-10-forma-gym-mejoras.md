@@ -16,7 +16,7 @@
 4. **Auditoría cuando la pidas.** La app revisa cumplimiento, progresión, RIR, volumen, balance y saltos de peso que no coinciden con la máquina. Muestra un informe con semáforo y acciones sugeridas, y permite copiar un dossier para Gemini.
 5. **Puente Gemini → Forma.** Pegás un bloque corto que te devuelve Gemini, ves la vista previa y la app aplica medidas y pesos. No le da a Gemini acceso de escritura a nada.
 6. **Puente de Glúteos** en Pierna B, 4×10 con mancuerna de 22,5 kg total, en lugar del Hip Thrust (el plan de Supabase ya lo tenía ahí).
-7. **Gemelo Parado en Multipower** queda definido en el catálogo para agregarlo cuando Lucas pase ubicación, series, reps y peso.
+7. **Gemelo Parado en Multipower** queda en Pierna A reemplazando Gemelos Step: 4×12-15, **40 kg totales (20 kg por lado) bilateral** y variante **unilateral 20 kg**.
 
 ### Qué queda intacto
 
@@ -58,7 +58,8 @@ Campos nuevos en `sm_gym_state_v1.days[day].exercises[]`:
 9. La importación sobre una sesión existente hace merge por ejercicio: conserva `notes`, `perSetWeight`, `rir` y el detalle de series si el bloque no trae reps nuevas; el preview avisa que se actualiza.
 10. La importación de medidas hace spread del log previo (`{ ...prev, ...overrides }`) para no borrar claves desconocidas de `sm_neat_v7_2_logs`.
 11. Progresión automática al finalizar: si todas las series hechas llegaron a `repMax` con RIR 1-2, sube el `step` de la máquina y resetea el objetivo de reps a `repMin`; si no, mantiene el peso y apunta a `min(reps hechas) + 1`, con tope en `repMax`. La marca manual “Subir la próxima” fuerza la subida y el reset. Si el peso usado es 0 y el modo no es `bodyweight`, no inventa una carga: espera que Lucas cargue el peso inicial.
-12. La migración de catálogo `catalogRev = 2` reemplaza `gemelos_step` por `gemelo_multipower` en Pierna A; si el Step tiene series tildadas, espera a que se cierre la sesión. La fila de Pierna A en Supabase ya quedó actualizada con 4×12-15 y peso inicial a definir.
+12. La migración de catálogo `catalogRev = 2` reemplaza `gemelos_step` por `gemelo_multipower` en Pierna A; si el Step tiene series tildadas, espera a que se cierre la sesión. La fila de Pierna A en Supabase quedó con 4×12-15, 40 kg totales (20 por lado) y `weight_mode=total`; la variante unilateral usa 20 kg.
+13. El doble “Finalizar” sin series nuevas no reescribe el objetivo ni duplica la sesión: si ya hay una sesión guardada del mismo día/día de rutina y no hay marca manual ni ediciones, se ignora con aviso. Si hay marca manual o edición, se permite guardar.
 
 ### Auditoría
 
@@ -99,5 +100,4 @@ Campos nuevos en `sm_gym_state_v1.days[day].exercises[]`:
 
 ### Pendiente de Lucas
 
-- **Peso inicial del Gemelo Parado en Multipower:** ya está en Pierna A reemplazando Gemelos Step, 4×12-15 y modo kg total; falta que Lucas cargue el peso que usa la primera vez.
 - Confirmación de alcance de importación (medidas + pesos + sesiones ya se implementan; se puede ajustar).
