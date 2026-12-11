@@ -18,7 +18,7 @@ mini-apps/
 ├── styles.css                  # Sistema de diseño Apple HIG Light/Dark
 ├── app.js                      # Estado local, pre-seed, sync híbrido, calculadoras Home y Meals
 ├── manifest.json               # Web App Manifest "Forma by Luxx"
-├── sw.js                       # Service Worker offline global (forma-luxx-v34)
+├── sw.js                       # Service Worker offline global (forma-luxx-v35)
 ├── PRODUCT.md                  # Definición duradera del producto
 ├── DESIGN.md                   # Especificación visual y tokens
 ├── .impeccable/design.json     # Tokens estructurados

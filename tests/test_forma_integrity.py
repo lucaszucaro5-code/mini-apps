@@ -385,6 +385,20 @@ assert.ok(/5 km\/h/.test(treadmill.detail) && /6%/.test(treadmill.detail), `Deta
         self.assertNotIn("btn-pick-meal-photo", shell, "La UI de foto no fue eliminada de index.html")
         self.assertNotIn("Analizar con Gemini IA", shell, "La UI de foto Gemini sigue en index.html")
 
+    def test_home_weight_chart_full_history_control(self) -> None:
+        html = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        app = (REPO_ROOT / "app.js").read_text(encoding="utf-8")
+        css = (REPO_ROOT / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('data-chart-range="recent"', html, "Falta el control 14 en el gráfico de peso")
+        self.assertIn('data-chart-range="all"', html, "Falta el control Todo en el gráfico de peso")
+        self.assertIn("let homeChartRange = 'all';", app, "El gráfico debe abrir en histórico completo")
+        self.assertIn("homeChartRange === 'recent' ? weightEntriesAsc.slice(-14) : weightEntriesAsc", app,
+                      "El gráfico debe poder mostrar todo el histórico")
+        self.assertNotIn("const slice = weightEntriesAsc.slice(-14);", app,
+                         "El gráfico no debe quedar limitado a 14 pesajes")
+        self.assertIn(".chart-range-btn", css)
+        self.assertIn(".chart-range-btn.is-active", css)
+
     def test_no_missing_dom_ids_or_css_tokens(self) -> None:
         modules = [
             ("root", "index.html", ["app.js"], ["styles.css"]),

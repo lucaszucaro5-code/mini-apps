@@ -229,6 +229,7 @@
   let syncQueuedWhileBusy = false;
   let syncDebounceTimer = null;
   let lastAutoPullMs = 0;
+  let homeChartRange = 'all';
   const loadedFrames = { gym: false, neat: false };
 
   // ==================== HELPERS ====================
@@ -507,8 +508,18 @@
     const svg = document.getElementById('home-weight-chart');
     if (!svg) return;
 
-    const slice = weightEntriesAsc.slice(-14);
+    const slice = homeChartRange === 'recent' ? weightEntriesAsc.slice(-14) : weightEntriesAsc;
+    const rangeEl = document.getElementById('home-chart-range');
+    if (rangeEl) {
+      rangeEl.querySelectorAll('[data-chart-range]').forEach((btn) => {
+        const active = btn.dataset.chartRange === homeChartRange;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
     if (slice.length < 2) {
+      svg.setAttribute('aria-label', 'Gráfico de tendencia de peso sin datos suficientes');
       svg.innerHTML = `<text x="160" y="60" text-anchor="middle" fill="var(--label-3)" font-size="12">Agregá al menos 2 pesajes para ver la curva</text>`;
       return;
     }
@@ -532,10 +543,13 @@
     const pts = slice.map((e, i) => `${xAt(i).toFixed(1)},${yAt(e.weightKg).toFixed(1)}`).join(' ');
 
     const lastIdx = slice.length - 1;
-    const lastX = xAt(lastIdx);
-    const lastY = yAt(slice[lastIdx].weightKg);
     const maxW = Math.max(...weights);
     const minW = Math.min(...weights);
+    const dense = slice.length > 24;
+
+    svg.setAttribute('aria-label', homeChartRange === 'all'
+      ? `Gráfico de tendencia de peso, histórico completo, ${slice.length} pesajes`
+      : `Gráfico de tendencia de peso, últimos ${slice.length} pesajes`);
 
     svg.innerHTML = `
       <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - padR}" y2="${goalY.toFixed(1)}"
@@ -547,13 +561,12 @@
         const cx = xAt(i).toFixed(1);
         const cy = yAt(e.weightKg).toFixed(1);
         const isLast = i === lastIdx;
+        if (dense && !isLast) return '';
         return `<circle cx="${cx}" cy="${cy}" r="${isLast ? 4 : 2.2}" fill="${isLast ? 'var(--accent)' : 'var(--surface)'}" stroke="var(--accent)" stroke-width="${isLast ? 2 : 1.5}" />`;
       }).join('')}
       <text x="${padL}" y="${H - 4}" fill="var(--label-3)" font-size="10">${formatShortDate(slice[0].date)}</text>
       <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="var(--label-2)" font-size="10" font-weight="600">${formatShortDate(slice[lastIdx].date)} · Mín ${fmtDec1.format(minW)}</text>
     `;
-
-    document.getElementById('home-chart-range').textContent = `Últimos ${slice.length} pesajes`;
   }
 
   // ==================== RENDER HOME ====================
@@ -1649,6 +1662,16 @@
         } else {
           switchTab(target);
         }
+      });
+    });
+
+    // Home chart range (14 / Todo)
+    document.querySelectorAll('[data-chart-range]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.chartRange === 'recent' ? 'recent' : 'all';
+        if (next === homeChartRange) return;
+        homeChartRange = next;
+        renderHome();
       });
     });
 

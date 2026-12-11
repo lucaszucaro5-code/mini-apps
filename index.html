@@ -80,7 +80,10 @@
             <div class="chart-wrap">
               <div class="chart-head">
                 <span class="sub-label">Tendencia de peso</span>
-                <span class="sub-label tabular" id="home-chart-range">Últimos 14 registros</span>
+                <div class="chart-range" id="home-chart-range" role="group" aria-label="Rango del gráfico de peso">
+                  <button type="button" class="chart-range-btn" data-chart-range="recent" aria-pressed="false">14</button>
+                  <button type="button" class="chart-range-btn is-active" data-chart-range="all" aria-pressed="true">Todo</button>
+                </div>
               </div>
               <svg id="home-weight-chart" class="weight-chart-svg" viewBox="0 0 320 116" role="img" aria-label="Gráfico de tendencia de peso"></svg>
             </div>
