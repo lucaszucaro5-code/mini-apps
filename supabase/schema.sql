@@ -242,6 +242,19 @@ grant select, insert, update, delete on table
   public.review_changes
 to authenticated;
 
+-- El puente Apps Script usa la secret key (rol service_role).
+-- service_role salta RLS, pero igual necesita permisos de tabla.
+grant usage on schema public to service_role;
+grant select, insert, update on table
+  public.routine_days,
+  public.routine_exercises,
+  public.sessions,
+  public.session_sets,
+  public.body_logs,
+  public.weekly_reviews,
+  public.review_changes
+to service_role;
+
 -- ============================================================
 -- STORAGE — bucket privado de fotos de progreso (por carpeta de usuario)
 -- ============================================================

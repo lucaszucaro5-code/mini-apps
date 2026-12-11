@@ -35,6 +35,7 @@ Esquema versionado: `supabase/schema.sql`. Spec: `specs/2026-12-05-forma-v3-supa
 ## Puente Google Sheet v8.0 → Supabase
 
 - `scripts/forma_sheet_bridge.gs`: Apps Script pegado al Sheet v8.0. Lee `Pesajes` y `Auditorías`, escribe `body_logs`, `weekly_reviews` y `review_changes`; además escribe `Forma Sesiones` y `Forma Estado` para que Gemini audite con datos reales.
+- El puente usa la secret key (`service_role`): salta RLS, pero necesita grants de tabla. `schema.sql` incluye los `GRANT SELECT, INSERT, UPDATE` para `service_role` en las tablas que usa el puente. Si aparece `42501 permission denied`, faltan esos grants.
 - Setup paso a paso: `docs/SHEET_BRIDGE.md`.
 - Corre en Google cada 10 minutos; no depende de la PC ni consume tokens de IA.
 
