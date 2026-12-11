@@ -18,6 +18,7 @@
     metaTs: 'forma_meta_timestamps_v1',
     lastSync: 'forma_last_sync_v1',
     lastSyncError: 'forma_last_sync_error_v1',
+    chartRange: 'forma_home_chart_range_v1',
     factors: 'forma_cooking_factors_v1',
     customEq: 'forma_custom_equivalences_v1',
     mealExtras: 'forma_meals_extras_v1',
@@ -230,6 +231,7 @@
   let syncDebounceTimer = null;
   let lastAutoPullMs = 0;
   let homeChartRange = 'all';
+  let historyExpanded = false;
   const loadedFrames = { gym: false, neat: false };
 
   // ==================== HELPERS ====================
@@ -463,46 +465,6 @@
     return Math.max(draftSteps, savedSteps);
   }
 
-  function getTodayGymSummary() {
-    const gymState = readJsonStorage(KEYS.gymState, null);
-    const dayMap = {
-      1: { key: 'torso_a', title: 'Torso A' },
-      2: { key: 'pierna_a', title: 'Pierna A' },
-      3: { key: 'rest', title: 'Descanso activo' },
-      4: { key: 'torso_b', title: 'Torso B' },
-      5: { key: 'pierna_b', title: 'Pierna B' },
-      6: { key: 'rest', title: 'Cardio / Finde' },
-      0: { key: 'rest', title: 'Auditoría Dom.' }
-    };
-    const dow = new Date().getDay();
-    const scheduled = dayMap[dow];
-    let activeKey = scheduled.key;
-    let title = scheduled.title;
-    let doneSets = 0;
-    let totalSets = 0;
-    let timerRunning = false;
-
-    if (gymState && gymState.days) {
-      timerRunning = !!(gymState.workoutTimer && (gymState.workoutTimer.status === 'running' || gymState.workoutTimer.running));
-      if (scheduled.key === 'rest' && gymState.activeDay && gymState.days[gymState.activeDay]) {
-        const list = gymState.days[gymState.activeDay];
-        const anyDone = list.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
-        if (anyDone) activeKey = gymState.activeDay;
-      }
-      if (gymState.days[activeKey]) {
-        const list = gymState.days[activeKey];
-        for (const ex of list) {
-          for (const st of (ex.sets || [])) {
-            totalSets += 1;
-            if (st.done || (st.doneL && st.doneR)) doneSets += 1;
-          }
-        }
-      }
-    }
-
-    return { title, doneSets, totalSets, timerRunning, isRest: activeKey === 'rest' };
-  }
-
   // ==================== WEIGHT TREND SVG CHART ====================
   function renderWeightChart(weightEntriesAsc) {
     const svg = document.getElementById('home-weight-chart');
@@ -519,10 +481,18 @@
     }
 
     if (slice.length < 2) {
+      const emptyMsg = slice.length === 0
+        ? 'Cargá tu primer pesaje abajo para ver tu curva.'
+        : 'Agregá un pesaje más para dibujar la curva.';
+      svg.classList.add('is-empty');
+      svg.setAttribute('viewBox', '0 0 320 60');
       svg.setAttribute('aria-label', 'Gráfico de tendencia de peso sin datos suficientes');
-      svg.innerHTML = `<text x="160" y="60" text-anchor="middle" fill="var(--label-3)" font-size="12">Agregá al menos 2 pesajes para ver la curva</text>`;
+      svg.innerHTML = `<text x="160" y="34" text-anchor="middle" fill="var(--label-3)" font-size="12">${emptyMsg}</text>`;
       return;
     }
+
+    svg.classList.remove('is-empty');
+    svg.setAttribute('viewBox', '0 0 320 116');
 
     const W = 320;
     const H = 116;
@@ -601,13 +571,20 @@
       const remaining = Math.max(0, latestW.weightKg - PROTOCOL.goalWeightKg);
 
       document.getElementById('home-goal-fill').style.width = `${pct}%`;
+      document.getElementById('home-goal-track').classList.remove('is-empty');
+      document.getElementById('home-goal-track').setAttribute('aria-valuenow', String(pct));
       document.getElementById('home-goal-pct').textContent = remaining > 0
         ? `${pct}% completado · Faltan ${fmtDec2.format(remaining)} kg`
         : 'Hito 1 alcanzado (15% GC)';
       document.getElementById('home-to-goal').textContent = `${fmtDec1.format(PROTOCOL.goalWeightKg)} kg`;
     } else {
       document.getElementById('home-cur-weight').textContent = '--';
-      document.getElementById('home-delta-pill').textContent = 'Sin datos';
+      const emptyPill = document.getElementById('home-delta-pill');
+      emptyPill.textContent = 'Sin datos';
+      emptyPill.className = 'pill pill-neutral tabular';
+      document.getElementById('home-goal-track').classList.add('is-empty');
+      document.getElementById('home-goal-track').setAttribute('aria-valuenow', '0');
+      document.getElementById('home-goal-pct').textContent = '0% del camino a 70,7 kg';
     }
 
     // Promedio 7 días de peso
@@ -626,39 +603,12 @@
 
     renderWeightChart(withWeightAsc);
 
-    // 4 Pillar Tiles
-    const todayLog = logs[todayIso];
-    document.getElementById('tile-weight-val').textContent = (todayLog && Number.isFinite(todayLog.weightKg))
-      ? `${fmtDec2.format(todayLog.weightKg)} kg`
-      : (latestW ? `${fmtDec2.format(latestW.weightKg)} kg` : 'Cargar');
-    document.getElementById('tile-weight-sub').textContent = (todayLog && Number.isFinite(todayLog.weightKg))
-      ? `Cargado hoy${Number.isFinite(todayLog.waistCm) ? ` · ${fmtDec1.format(todayLog.waistCm)} cm` : ''}`
-      : (latestW ? `Último: ${formatShortDate(latestW.date)} · Tocar para hoy` : 'Tocar para registrar hoy');
-
     const todaySteps = getTodayLiveSteps(todayIso);
-    document.getElementById('tile-neat-val').textContent = `${fmtInt.format(todaySteps)} pasos`;
-    document.getElementById('tile-neat-sub').textContent = todaySteps >= 10000
-      ? 'Meta 10k alcanzada'
-      : todaySteps >= 8000
-        ? 'Piso 8k cumplido'
-        : `Faltan ${fmtInt.format(Math.max(0, 8000 - todaySteps))} para 8k`;
     document.getElementById('dot-neat-active').classList.toggle('is-visible', todaySteps > 0);
-
-    const todayExtrasList = Array.isArray(mealExtras[todayIso]) ? mealExtras[todayIso] : [];
-    const extrasKcal = todayExtrasList.reduce((s, x) => s + (Number(x.kcal) || 0), 0);
-    document.getElementById('tile-meals-val').textContent = `${fmtInt.format(PROTOCOL.baseKcal + extrasKcal)} kcal`;
-    document.getElementById('tile-meals-sub').textContent = extrasKcal > 0
-      ? `+${fmtInt.format(extrasKcal)} kcal extras hoy`
-      : 'Plan estricto · Balanza lista';
-
-    const gymInfo = getTodayGymSummary();
-    const gymNameEl = document.getElementById('tile-gym-name');
-    if (gymNameEl) gymNameEl.textContent = `Gym · Sem ${weekNum}`;
-    document.getElementById('tile-gym-val').textContent = gymInfo.title;
-    document.getElementById('tile-gym-sub').textContent = gymInfo.totalSets > 0
-      ? `${gymInfo.doneSets}/${gymInfo.totalSets} series${gymInfo.timerRunning ? ' · En vivo' : ''}`
-      : 'Tocar para abrir Gym Tracker';
-    document.getElementById('dot-gym-active').classList.toggle('is-visible', gymInfo.timerRunning);
+    const gymStateNow = readJsonStorage(KEYS.gymState, null);
+    const gymTimerRunning = !!(gymStateNow && gymStateNow.workoutTimer
+      && (gymStateNow.workoutTimer.status === 'running' || gymStateNow.workoutTimer.running));
+    document.getElementById('dot-gym-active').classList.toggle('is-visible', gymTimerRunning);
 
     renderHistoryList(datesDesc);
     updateSyncStatusUI();
@@ -679,10 +629,14 @@
     const listEl = document.getElementById('home-history-list');
     if (!filtered.length) {
       listEl.innerHTML = `<div class="inset-row"><div class="inset-row-desc">No hay registros en este filtro. Cargá un registro arriba para empezar.</div></div>`;
+      const emptyMore = document.getElementById('btn-history-more');
+      if (emptyMore) emptyMore.hidden = true;
       return;
     }
 
-    listEl.innerHTML = filtered.slice(0, 40).map((d) => {
+    const shown = historyExpanded ? filtered : filtered.slice(0, 15);
+
+    listEl.innerHTML = shown.map((d) => {
       const e = logs[d];
       const delta = Number.isFinite(e.weightKg) ? e.weightKg - PROTOCOL.startWeightKg : null;
       const badgeClass = Number.isFinite(e.waistCm)
@@ -719,6 +673,11 @@
       `;
     }).join('');
 
+    const moreBtn = document.getElementById('btn-history-more');
+    if (moreBtn) {
+      moreBtn.hidden = filtered.length <= 15;
+      moreBtn.textContent = historyExpanded ? 'Mostrar menos' : `Ver todos (${filtered.length})`;
+    }
     listEl.querySelectorAll('button[data-edit-date]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const d = btn.dataset.editDate;
@@ -1026,34 +985,22 @@
     const dirty = isCloudDirty();
     const logged = supaLoggedIn();
     const lastErr = String(localStorage.getItem(KEYS.lastSyncError) || '');
-    const qBadge = document.getElementById('sync-queue-badge');
-    const summary = document.getElementById('home-sync-summary');
     const sheetDetail = document.getElementById('sheet-sync-detail');
 
     const pendTotal = dirty ? Math.max(1, pendingCount) : pendingCount;
-    qBadge.textContent = pendTotal === 1 ? '1 pendiente' : `${pendTotal} pendientes`;
 
     if (!navigator.onLine) {
       dot.className = 'sync-dot is-offline';
       label.textContent = pendTotal > 0 ? `Offline (${pendTotal})` : 'Sin conexión';
-      summary.textContent = `Modo offline activo. Tus ${Object.keys(logs).length} días están a salvo en este dispositivo${pendTotal ? ' (hay cambios esperando señal)' : ''}.`;
     } else if (!logged) {
       dot.className = 'sync-dot is-pending';
       label.textContent = 'Conectar cuenta';
-      summary.textContent = 'Guardado local activo. Tocá la píldora superior derecha para entrar con tu cuenta y sincronizar con Forma Cloud.';
     } else if (pendTotal > 0) {
       dot.className = 'sync-dot is-pending';
-      label.textContent = `Pendiente (${pendTotal})`;
-      summary.textContent = lastErr
-        ? `Pendiente de sync (${lastErr}). Tocá Sincronizar para reintentar.`
-        : 'Cambios listos para sincronizar con Forma Cloud.';
+      label.textContent = lastErr ? 'Reintentar sync' : `Pendiente (${pendTotal})`;
     } else {
       dot.className = 'sync-dot';
       label.textContent = swReady ? 'Sincronizado' : 'En línea';
-      const lastIso = localStorage.getItem(KEYS.lastSync);
-      summary.textContent = lastIso
-        ? `Cuenta conectada · Último sync: ${new Date(lastIso).toLocaleString('es-AR')}.`
-        : 'Cuenta conectada · Listo para sincronizar.';
     }
 
     if (sheetDetail) {
@@ -1157,126 +1104,6 @@
         syncQueuedWhileBusy = false;
         setTimeout(() => syncWithSupabase(false), 200);
       }
-    }
-  }
-
-  // ==================== EXPORT / BACKUP HELPERS ====================
-  function downloadFile(filename, content, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function exportCsv() {
-    const dates = Object.keys(logs).sort();
-    if (!dates.length) {
-      showToast('No hay registros para exportar.');
-      return;
-    }
-    const header = ['Fecha', 'Peso_kg', 'Cintura_cm', 'Grasa_pct', 'Delta_kg', 'Pasos_NEAT', 'Extras_kcal', 'Nota'];
-    const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [header.join(',')];
-    for (const d of dates) {
-      const e = logs[d];
-      const delta = Number.isFinite(e.weightKg) ? (Math.round((e.weightKg - PROTOCOL.startWeightKg) * 100) / 100) : '';
-      const extrasList = Array.isArray(mealExtras[d]) ? mealExtras[d] : [];
-      const exKcal = extrasList.reduce((s, x) => s + (Number(x.kcal) || 0), 0);
-      rows.push([
-        d,
-        Number.isFinite(e.weightKg) ? e.weightKg : '',
-        Number.isFinite(e.waistCm) ? e.waistCm : '',
-        Number.isFinite(e.bodyFatPct) ? e.bodyFatPct : '',
-        delta,
-        e.totalSteps || 0,
-        exKcal || 0,
-        e.note || ''
-      ].map(escCsv).join(','));
-    }
-    downloadFile(`forma_luxx_planilla_${getTodayIso()}.csv`, '\uFEFF' + rows.join('\n'), 'text/csv;charset=utf-8');
-    showToast('Planilla CSV descargada');
-  }
-
-  function exportJson() {
-    const payload = {
-      app: 'Forma by Luxx',
-      exportedAt: new Date().toISOString(),
-      logs,
-      factors,
-      customEquivalences,
-      mealExtras
-    };
-    downloadFile(`forma_luxx_backup_${getTodayIso()}.json`, JSON.stringify(payload, null, 2), 'application/json');
-    showToast('Backup JSON descargado');
-  }
-
-  function importJson(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || '{}'));
-        const incomingLogs = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : parsed;
-        let count = 0;
-        if (incomingLogs && !Array.isArray(incomingLogs)) {
-          for (const [k, v] of Object.entries(incomingLogs)) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object') {
-              logs[k] = v;
-              count += 1;
-            }
-          }
-          writeJsonStorage(KEYS.logs, logs);
-        }
-        if (Array.isArray(parsed.factors)) {
-          factors = parsed.factors;
-          writeJsonStorage(KEYS.factors, factors);
-        }
-        if (Array.isArray(parsed.customEquivalences)) {
-          customEquivalences = parsed.customEquivalences;
-          writeJsonStorage(KEYS.customEq, customEquivalences);
-        }
-        if (parsed.mealExtras && typeof parsed.mealExtras === 'object') {
-          mealExtras = parsed.mealExtras;
-          writeJsonStorage(KEYS.mealExtras, mealExtras);
-        }
-        loadDateIntoHomeForm(document.getElementById('hl-date').value || getTodayIso());
-        renderHome();
-        renderMealsAll();
-        notifyOtherModules();
-        showToast(`${count} registro(s) restaurados`);
-      } catch (err) {
-        showToast('Error al importar JSON: ' + err.message, 4000);
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function copySheetsRows() {
-    const dates = Object.keys(logs).sort().reverse().slice(0, 14);
-    const lines = dates.map((d) => {
-      const e = logs[d];
-      const delta = Number.isFinite(e.weightKg) ? (Math.round((e.weightKg - PROTOCOL.startWeightKg) * 100) / 100) : '';
-      return [
-        d,
-        Number.isFinite(e.weightKg) ? String(e.weightKg).replace('.', ',') : '-',
-        Number.isFinite(e.waistCm) ? String(e.waistCm).replace('.', ',') : '-',
-        Number.isFinite(e.bodyFatPct) ? `${String(e.bodyFatPct).replace('.', ',')}%` : '-',
-        delta !== '' ? String(delta).replace('.', ',') : '-',
-        `${e.totalSteps || 0} pasos`,
-        e.note || ''
-      ].join('\t');
-    });
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(lines.join('\n'))
-        .then(() => showToast('Últimos 14 días listos para pegar en Google Sheets'))
-        .catch(() => showToast('No se pudo copiar automáticamente; usá Planilla CSV.'));
-    } else {
-      showToast('Usá Exportar Planilla CSV en este navegador.');
     }
   }
 
@@ -1652,25 +1479,13 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // Home pillar jumps
-    document.querySelectorAll('[data-jump-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.jumpTab;
-        if (target === 'home-log') {
-          document.getElementById('home-log-anchor').scrollIntoView({ behavior: 'smooth' });
-          document.getElementById('hl-weight').focus();
-        } else {
-          switchTab(target);
-        }
-      });
-    });
-
     // Home chart range (14 / Todo)
     document.querySelectorAll('[data-chart-range]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const next = btn.dataset.chartRange === 'recent' ? 'recent' : 'all';
         if (next === homeChartRange) return;
         homeChartRange = next;
+        try { localStorage.setItem(KEYS.chartRange, next); } catch (_) {}
         renderHome();
       });
     });
@@ -1693,17 +1508,20 @@
     document.querySelectorAll('[data-log-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         logFilter = btn.dataset.logFilter;
+        historyExpanded = false;
         document.querySelectorAll('[data-log-filter]').forEach((b) => {
-          b.classList.toggle('is-active', b === btn);
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
         renderHistoryList(Object.keys(logs).sort().reverse());
       });
     });
 
-    // Export & Sync
-    document.getElementById('btn-sync-now').addEventListener('click', () => syncWithSupabase(true));
-    document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
-    document.getElementById('btn-export-json').addEventListener('click', exportJson);
+    document.getElementById('btn-history-more').addEventListener('click', () => {
+      historyExpanded = !historyExpanded;
+      renderHistoryList(Object.keys(logs).sort().reverse());
+    });
 
     const syncSheet = document.getElementById('sync-sheet');
     const emailIn = document.getElementById('supa-email');
@@ -1749,18 +1567,6 @@
       updateSyncStatusUI();
       notifyOtherModules('forma-cloud-synced');
       showToast('Sesión cerrada');
-    });
-    document.getElementById('btn-sheet-csv').addEventListener('click', exportCsv);
-    document.getElementById('btn-sheet-copy').addEventListener('click', copySheetsRows);
-    document.getElementById('btn-sheet-json-out').addEventListener('click', exportJson);
-    document.getElementById('btn-sheet-json-in').addEventListener('click', () => {
-      document.getElementById('in-sheet-import-json').click();
-    });
-    document.getElementById('in-sheet-import-json').addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        importJson(e.target.files[0]);
-        e.target.value = '';
-      }
     });
     document.getElementById('btn-force-app-update').addEventListener('click', clearCacheAndReload);
 
@@ -1900,6 +1706,11 @@
   // ==================== INIT ====================
   function init() {
     loadAppData();
+    try {
+      homeChartRange = localStorage.getItem(KEYS.chartRange) === 'recent' ? 'recent' : 'all';
+    } catch (_) {
+      homeChartRange = 'all';
+    }
     const todayIso = getTodayIso();
     document.getElementById('ex-date').value = todayIso;
     loadDateIntoHomeForm(todayIso);

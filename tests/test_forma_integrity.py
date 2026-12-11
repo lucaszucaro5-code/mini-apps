@@ -399,6 +399,39 @@ assert.ok(/5 km\/h/.test(treadmill.detail) && /6%/.test(treadmill.detail), `Deta
         self.assertIn(".chart-range-btn", css)
         self.assertIn(".chart-range-btn.is-active", css)
 
+    def test_v36_simplified_product_surface(self) -> None:
+        shell = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        neat_html = (REPO_ROOT / "neat" / "index.html").read_text(encoding="utf-8")
+        neat_js = (REPO_ROOT / "neat" / "app.js").read_text(encoding="utf-8")
+        for gone in [
+            "pillars-grid", "btn-export-csv", "btn-export-json", "btn-sync-now",
+            "btn-sheet-csv", "btn-sheet-copy", "btn-sheet-json-out", "btn-sheet-json-in",
+            "home-sync-summary", "sync-queue-badge",
+        ]:
+            self.assertNotIn(gone, shell, f"{gone} debería estar fuera de Home")
+        for gone in [
+            "close-day-box", "close-weight", "meas-weight", "btn-save-day",
+            "btn-save-measures", "btn-export-csv", "btn-export-json", "preset-bar",
+            "stat-last-weight", "stat-last-waist", "btn-save-day",
+        ]:
+            self.assertNotIn(gone, neat_html, f"{gone} debería estar fuera de NEAT")
+        self.assertIn("function commitDraftToLog(", neat_js, "NEAT debe autoguardar el día")
+        self.assertIn("scheduleAutoSaveToday(", neat_js, "NEAT debe agendar el autoguardado")
+        self.assertIn("flushAutoSaveToday", neat_js, "NEAT debe volcar el autoguardado pendiente")
+        self.assertIn("getEffectiveWeightKg", neat_js, "NEAT debe tomar el peso desde los registros de Home")
+        self.assertIn("explicitClearSteps: true", neat_js,
+                      "Borrar los pasos de un día debe marcarse como explícito para que no resuciten al sincronizar")
+        self.assertIn("Number.isFinite(existing.bodyFatPct)", neat_js,
+                      "El autoguardado debe preservar bodyFatPct igual que peso y cintura")
+        self.assertIn("forma_deleted_logs_v1", neat_js,
+                      "Borrar el día completo debe dejar tombstone para el merge")
+        for gone_fn in ["handleSaveDay", "handleSaveMeasures", "importJsonFile"]:
+            self.assertNotIn(gone_fn, neat_js, f"{gone_fn} debería estar eliminado de NEAT")
+        self.assertIn('role="progressbar"', shell)
+        self.assertIn('aria-valuenow="0"', shell)
+        self.assertIn("btn-history-more", shell)
+        self.assertIn("KEYS.chartRange", (REPO_ROOT / "app.js").read_text(encoding="utf-8"))
+
     def test_no_missing_dom_ids_or_css_tokens(self) -> None:
         modules = [
             ("root", "index.html", ["app.js"], ["styles.css"]),

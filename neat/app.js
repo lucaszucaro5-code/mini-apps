@@ -13,14 +13,16 @@
   const fmtDec = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fmtSpeed = (v) => (Number.isInteger(v) ? fmtInt.format(v) : fmtDec.format(v));
 
-  const PRESETS = {
-    gym: { street: 20, inclineMin: 35, inclineSpeed: 5, grade: 6, bike: 0 },
-    rest: { street: 30, inclineMin: 40, inclineSpeed: 5, grade: 6, bike: 0 },
-    incline: { street: 0, inclineMin: 55, inclineSpeed: 5, grade: 6, bike: 0 },
-    bike: { street: 0, inclineMin: 0, grade: 6, bike: 45, bikeSpeed: 20 }
+  const DEFAULT_SLIDERS = {
+    street: 20,
+    streetSpeed: 5,
+    inclineMin: 35,
+    inclineSpeed: 5,
+    grade: 6,
+    bike: 0,
+    bikeSpeed: 20
   };
 
-  const weightEl = document.getElementById('in-weight');
   const streetEl = document.getElementById('in-street');
   const streetSpeedEl = document.getElementById('in-street-speed');
   const inclineMinEl = document.getElementById('in-incline-min');
@@ -28,24 +30,16 @@
   const gradeEl = document.getElementById('in-grade');
   const bikeEl = document.getElementById('in-bike');
   const bikeSpeedEl = document.getElementById('in-bike-speed');
-  const presetBtns = document.querySelectorAll('.lumi-segmented-btn');
   const stepBtns = document.querySelectorAll('.step-btn');
 
   const todayDateEl = document.getElementById('today-date');
-  const closeWeightEl = document.getElementById('close-weight');
-  const closeWaistEl = document.getElementById('close-waist');
-  const closeNoteEl = document.getElementById('close-note');
-
-  const measDateEl = document.getElementById('meas-date');
-  const measWeightEl = document.getElementById('meas-weight');
-  const measWaistEl = document.getElementById('meas-waist');
-  const measNoteEl = document.getElementById('meas-note');
 
   let activeDate = getLocalTodayIso();
   let draft = { date: activeDate, items: [] };
   let logs = {};
-  let stalePastDraft = null;
   let toastTimer = null;
+  let autoSaveTimer = null;
+  let autoSavePendingDate = null;
 
   function getLocalTodayIso(d = new Date()) {
     const y = d.getFullYear();
@@ -219,33 +213,10 @@
     return step < 1 ? Math.round(snapped * 10) / 10 : Math.round(snapped);
   }
 
-  function detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed, inclineSpeed) {
-    for (const [key, p] of Object.entries(PRESETS)) {
-      if (
-        p.street === streetMin &&
-        p.inclineMin === inclineMin &&
-        p.grade === grade &&
-        p.bike === bikeMin &&
-        (p.bikeSpeed === undefined || p.bikeSpeed === bikeSpeed) &&
-        (p.inclineSpeed === undefined || p.inclineSpeed === inclineSpeed)
-      ) {
-        return key;
-      }
-    }
-    return null;
-  }
-
-  function syncPresetButtons(activeKey) {
-    presetBtns.forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.preset === activeKey);
-    });
-  }
-
   // ==================== PERSISTENCIA LOCAL ====================
-  function saveSliderState(activePreset) {
+  function saveSliderState() {
     const nowIso = new Date().toISOString();
     const state = {
-      weight: parseFloat(weightEl.value),
       street: parseFloat(streetEl.value),
       streetSpeed: parseFloat(streetSpeedEl.value),
       inclineMin: parseFloat(inclineMinEl.value),
@@ -253,7 +224,6 @@
       grade: parseFloat(gradeEl.value),
       bike: parseFloat(bikeEl.value),
       bikeSpeed: parseFloat(bikeSpeedEl.value),
-      preset: activePreset,
       updatedAt: nowIso
     };
     try {
@@ -275,34 +245,20 @@
     }
 
     if (saved && typeof saved === 'object') {
-      weightEl.value = clampToInput(weightEl, saved.weight, DEFAULT_WEIGHT);
       streetSpeedEl.value = clampToInput(streetSpeedEl, saved.streetSpeed, DEFAULT_STREET_SPEED);
       inclineSpeedEl.value = clampToInput(inclineSpeedEl, saved.inclineSpeed, DEFAULT_INCLINE_SPEED);
       bikeSpeedEl.value = clampToInput(bikeSpeedEl, saved.bikeSpeed, DEFAULT_BIKE_SPEED);
-
-      if (saved.preset && PRESETS[saved.preset]) {
-        const p = PRESETS[saved.preset];
-        streetEl.value = p.street;
-        inclineMinEl.value = p.inclineMin;
-        gradeEl.value = p.grade;
-        bikeEl.value = p.bike;
-        if (p.streetSpeed !== undefined) streetSpeedEl.value = p.streetSpeed;
-        if (p.inclineSpeed !== undefined) inclineSpeedEl.value = p.inclineSpeed;
-        if (p.bikeSpeed !== undefined) bikeSpeedEl.value = p.bikeSpeed;
-      } else {
-        streetEl.value = clampToInput(streetEl, saved.street, PRESETS.gym.street);
-        inclineMinEl.value = clampToInput(inclineMinEl, saved.inclineMin, PRESETS.gym.inclineMin);
-        gradeEl.value = clampToInput(gradeEl, saved.grade, PRESETS.gym.grade);
-        bikeEl.value = clampToInput(bikeEl, saved.bike, PRESETS.gym.bike);
-      }
+      streetEl.value = clampToInput(streetEl, saved.street, DEFAULT_SLIDERS.street);
+      inclineMinEl.value = clampToInput(inclineMinEl, saved.inclineMin, DEFAULT_SLIDERS.inclineMin);
+      gradeEl.value = clampToInput(gradeEl, saved.grade, DEFAULT_SLIDERS.grade);
+      bikeEl.value = clampToInput(bikeEl, saved.bike, DEFAULT_SLIDERS.bike);
     } else {
-      weightEl.value = DEFAULT_WEIGHT;
-      streetEl.value = PRESETS.gym.street;
+      streetEl.value = DEFAULT_SLIDERS.street;
       streetSpeedEl.value = DEFAULT_STREET_SPEED;
-      inclineMinEl.value = PRESETS.gym.inclineMin;
+      inclineMinEl.value = DEFAULT_SLIDERS.inclineMin;
       inclineSpeedEl.value = DEFAULT_INCLINE_SPEED;
-      gradeEl.value = PRESETS.gym.grade;
-      bikeEl.value = PRESETS.gym.bike;
+      gradeEl.value = DEFAULT_SLIDERS.grade;
+      bikeEl.value = DEFAULT_SLIDERS.bike;
       bikeSpeedEl.value = DEFAULT_BIKE_SPEED;
     }
   }
@@ -315,6 +271,15 @@
     } catch (_) {
       logs = {};
     }
+  }
+
+  function getEffectiveWeightKg() {
+    const dates = Object.keys(logs).sort().reverse();
+    for (const d of dates) {
+      const w = logs[d] && logs[d].weightKg;
+      if (Number.isFinite(w) && w > 0) return w;
+    }
+    return DEFAULT_WEIGHT;
   }
 
   let standaloneSyncTimer = null;
@@ -388,8 +353,6 @@
         try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (_) {}
       }
     }
-    syncCloseDayInputsFromDate(activeDate);
-    syncMeasureInputsFromDate(measDateEl.value);
     renderToday();
     renderLogs();
   }
@@ -428,8 +391,6 @@
         }
       } catch (_) {}
       updateCalc(false);
-      syncCloseDayInputsFromDate(activeDate);
-      syncMeasureInputsFromDate(measDateEl.value);
       renderToday();
       renderLogs();
     }
@@ -439,7 +400,6 @@
     const todayIso = getLocalTodayIso();
     activeDate = todayIso;
     todayDateEl.value = todayIso;
-    measDateEl.value = todayIso;
 
     let savedDraft = null;
     try {
@@ -456,7 +416,7 @@
         const existingOld = logs[savedDraft.date];
         const oldChanged = !existingOld || JSON.stringify(existingOld.items || []) !== JSON.stringify(savedDraft.items);
         if (oldChanged) {
-          stalePastDraft = savedDraft;
+          upsertDailyLog(savedDraft.date, { items: savedDraft.items, mergeExistingItems: false });
         }
         draft = {
           date: todayIso,
@@ -476,46 +436,10 @@
     }
 
     saveDraft(true);
-    syncCloseDayInputsFromDate(activeDate);
-    syncMeasureInputsFromDate(measDateEl.value);
   }
 
   function cloneItems(items) {
     return Array.isArray(items) ? items.map((x) => ({ ...x })) : [];
-  }
-
-  function getLatestMeasures(excludeDate) {
-    const dates = Object.keys(logs).sort().reverse();
-    let lastWeight = null;
-    let lastWaist = null;
-    for (const d of dates) {
-      if (excludeDate && d === excludeDate) continue;
-      const entry = logs[d];
-      if (lastWeight === null && Number.isFinite(entry.weightKg)) lastWeight = entry.weightKg;
-      if (lastWaist === null && Number.isFinite(entry.waistCm)) lastWaist = entry.waistCm;
-      if (lastWeight !== null && lastWaist !== null) break;
-    }
-    return { lastWeight, lastWaist };
-  }
-
-  function syncCloseDayInputsFromDate(dateIso) {
-    const entry = logs[dateIso];
-    const latest = getLatestMeasures(dateIso);
-    closeWeightEl.value = entry && Number.isFinite(entry.weightKg) ? String(entry.weightKg) : '';
-    closeWaistEl.value = entry && Number.isFinite(entry.waistCm) ? String(entry.waistCm) : '';
-    closeNoteEl.value = entry && entry.note ? entry.note : '';
-    closeWeightEl.placeholder = latest.lastWeight ? `Último: ${fmtDec.format(latest.lastWeight)}` : `Ej. ${fmtDec.format(parseFloat(weightEl.value))}`;
-    closeWaistEl.placeholder = latest.lastWaist ? `Última: ${fmtDec.format(latest.lastWaist)}` : 'Ej. 88,0';
-  }
-
-  function syncMeasureInputsFromDate(dateIso) {
-    const entry = logs[dateIso];
-    const latest = getLatestMeasures(dateIso);
-    measWeightEl.value = entry && Number.isFinite(entry.weightKg) ? String(entry.weightKg) : '';
-    measWaistEl.value = entry && Number.isFinite(entry.waistCm) ? String(entry.waistCm) : '';
-    measNoteEl.value = entry && entry.note ? entry.note : '';
-    measWeightEl.placeholder = latest.lastWeight ? `Último: ${fmtDec.format(latest.lastWeight)}` : 'Ej. 72,7';
-    measWaistEl.placeholder = latest.lastWaist ? `Última: ${fmtDec.format(latest.lastWaist)}` : 'Ej. 88,0';
   }
 
   // ==================== RENDER SIMULADOR ====================
@@ -542,7 +466,7 @@
   }
 
   function updateCalc(persist = true) {
-    const weight = parseFloat(weightEl.value);
+    const weight = getEffectiveWeightKg();
     const streetMin = parseFloat(streetEl.value);
     const streetSpeed = parseFloat(streetSpeedEl.value);
     const inclineMin = parseFloat(inclineMinEl.value);
@@ -568,7 +492,8 @@
     const eqSteps = Math.round((totalKcal / target10kKcal) * 10000);
     const totalKm = (streetMin * streetSpeed + inclineMin * inclineSpeed + bikeMin * bikeSpeed) / 60;
 
-    document.getElementById('val-weight').textContent = `${fmtDec.format(weight)} kg`;
+    const refWeightEl = document.getElementById('neat-ref-weight');
+    if (refWeightEl) refWeightEl.textContent = `Peso de referencia: ${fmtDec.format(weight)} kg`;
     document.getElementById('val-street').textContent = `${streetMin} min`;
     document.getElementById('val-street-speed').textContent = `${fmtSpeed(streetSpeed)} km/h`;
     document.getElementById('leg-street-speed').textContent = fmtSpeed(streetSpeed);
@@ -637,9 +562,7 @@
       ? `+ Agregar todo lo calculado a hoy (+${fmtInt.format(eqSteps)} pasos)`
       : '+ Agregar todo lo calculado a hoy';
 
-    const activePreset = detectActivePreset(streetMin, inclineMin, grade, bikeMin, bikeSpeed, inclineSpeed);
-    syncPresetButtons(activePreset);
-    if (persist) saveSliderState(activePreset);
+    if (persist) saveSliderState();
   }
 
   // ==================== ACUMULADO DEL DÍA ====================
@@ -654,6 +577,78 @@
     }, { steps: 0, kcalGross: 0, kcalNet: 0, minutes: 0, km: 0 });
   }
 
+  function setSavedBadge(mode) {
+    const badge = document.getElementById('today-saved-badge');
+    if (!badge) return;
+    if (mode === 'saving') {
+      badge.style.display = 'inline-block';
+      badge.style.background = 'var(--surface-bright)';
+      badge.style.color = 'var(--on-surface-variant)';
+      badge.textContent = 'Guardando...';
+      return;
+    }
+    if (mode === 'saved') {
+      badge.style.display = 'inline-block';
+      badge.style.background = 'var(--positive-container)';
+      badge.style.color = 'var(--positive)';
+      badge.textContent = 'Guardado ✓';
+      return;
+    }
+    badge.style.display = 'none';
+  }
+
+  function commitDraftToLog(dateIso = activeDate) {
+    if (!dateIso) return;
+    const existing = logs[dateIso];
+    const items = cloneItems(draft.items);
+    if (!items.length) {
+      if (!existing) {
+        setSavedBadge('hidden');
+        return;
+      }
+      const hasOtherData = Number.isFinite(existing.weightKg)
+        || Number.isFinite(existing.waistCm)
+        || Number.isFinite(existing.bodyFatPct)
+        || !!(existing.note || '');
+      if (!hasOtherData) {
+        delete logs[dateIso];
+        try {
+          const delMap = JSON.parse(localStorage.getItem('forma_deleted_logs_v1') || '{}');
+          delMap[dateIso] = new Date().toISOString();
+          localStorage.setItem('forma_deleted_logs_v1', JSON.stringify(delMap));
+        } catch (_) {}
+        saveLogs(dateIso);
+        renderLogs();
+        setSavedBadge('hidden');
+        return;
+      }
+      upsertDailyLog(dateIso, { items: [], mergeExistingItems: false, explicitClearSteps: true });
+      renderLogs();
+      setSavedBadge('saved');
+      return;
+    }
+    upsertDailyLog(dateIso, { items, mergeExistingItems: false });
+    renderLogs();
+    setSavedBadge('saved');
+  }
+
+  function scheduleAutoSaveToday(dateIso = activeDate) {
+    setSavedBadge('saving');
+    autoSavePendingDate = dateIso;
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      autoSaveTimer = null;
+      commitDraftToLog(autoSavePendingDate || activeDate);
+    }, 600);
+  }
+
+  function flushAutoSaveToday() {
+    if (autoSaveTimer === null) return;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+    commitDraftToLog(autoSavePendingDate || activeDate);
+  }
+
   function addActivityToDraft(item) {
     if (!item || item.steps <= 0) return;
     draft.items.push({
@@ -662,6 +657,7 @@
     });
     draft.explicitClear = false;
     saveDraft(false);
+    scheduleAutoSaveToday();
     renderToday();
     showToast(`+${fmtInt.format(item.steps)} pasos sumados (${item.label})`);
   }
@@ -670,20 +666,11 @@
     draft.items = draft.items.filter((x) => x.id !== itemId);
     draft.explicitClear = draft.items.length === 0;
     saveDraft(false);
+    scheduleAutoSaveToday();
     renderToday();
   }
 
   function renderToday() {
-    const banner = document.getElementById('unsaved-past-banner');
-    if (stalePastDraft && stalePastDraft.items.length > 0) {
-      const pastTotals = summarizeItems(stalePastDraft.items);
-      banner.style.display = 'flex';
-      document.getElementById('unsaved-past-text').textContent =
-        `Tenés ${fmtInt.format(pastTotals.steps)} pasos sin guardar del ${formatShortDate(stalePastDraft.date)}.`;
-    } else {
-      banner.style.display = 'none';
-    }
-
     const totals = summarizeItems(draft.items);
     document.getElementById('today-steps').textContent = fmtInt.format(totals.steps);
     document.getElementById('today-kcal').textContent =
@@ -703,23 +690,10 @@
         ? 'var(--primary)'
         : '#d97706';
 
-    const savedBadge = document.getElementById('today-saved-badge');
-    if (logs[activeDate]) {
-      savedBadge.style.display = 'inline-block';
-      savedBadge.style.background = 'var(--positive-container)';
-      savedBadge.style.color = 'var(--positive)';
-      savedBadge.textContent = 'En historial ✓';
-    } else {
-      savedBadge.style.display = 'none';
-    }
-
     const listEl = document.getElementById('today-activities-list');
-    const clearBtn = document.getElementById('btn-clear-today');
     if (!draft.items.length) {
       listEl.innerHTML = `<div class="activity-empty">Todavía no sumaste actividades para esta fecha. Elegí una abajo y tocá <strong>+ Sumar a hoy</strong>.</div>`;
-      clearBtn.style.display = 'none';
     } else {
-      clearBtn.style.display = 'inline-flex';
       listEl.innerHTML = draft.items.map((item) => `
         <div class="activity-item">
           <div class="activity-info">
@@ -739,7 +713,7 @@
     }
   }
 
-  function upsertDailyLog(dateIso, { items, weightKg, waistCm, note, mergeExistingItems = false }) {
+  function upsertDailyLog(dateIso, { items, weightKg, waistCm, note, mergeExistingItems = false, explicitClearSteps = false }) {
     const prev = logs[dateIso] || {};
     const finalItems = mergeExistingItems ? cloneItems(prev.items) : cloneItems(items !== undefined ? items : prev.items);
     const totals = summarizeItems(finalItems);
@@ -760,92 +734,22 @@
       waistCm: resolvedWaist,
       bodyFatPct: Number.isFinite(prev.bodyFatPct) ? prev.bodyFatPct : null,
       note: resolvedNote,
+      explicitClearSteps: explicitClearSteps === true,
       updatedAt: new Date().toISOString()
     };
     saveLogs(dateIso);
-
-    if (Number.isFinite(resolvedWeight)) {
-      weightEl.value = clampToInput(weightEl, resolvedWeight, parseFloat(weightEl.value));
-      updateCalc(true);
-    }
-  }
-
-  function handleSaveDay() {
-    const dateIso = todayDateEl.value || activeDate || getLocalTodayIso();
-    activeDate = dateIso;
-    draft.date = dateIso;
-
-    const prev = logs[dateIso] || {};
-    const parsedW = parseOptionalNumber(closeWeightEl.value);
-    const parsedWaist = parseOptionalNumber(closeWaistEl.value);
-    const noteText = closeNoteEl.value.trim();
-
-    const finalWeight = parsedW !== null ? parsedW : (Number.isFinite(prev.weightKg) ? prev.weightKg : null);
-    const finalWaist = parsedWaist !== null ? parsedWaist : (Number.isFinite(prev.waistCm) ? prev.waistCm : null);
-
-    if (draft.items.length === 0 && finalWeight === null && finalWaist === null && !noteText) {
-      showToast('Sumá al menos una actividad o ingresá peso/cintura para guardar.');
-      return;
-    }
-
-    upsertDailyLog(dateIso, {
-      items: draft.items,
-      weightKg: finalWeight,
-      waistCm: finalWaist,
-      note: noteText,
-      mergeExistingItems: false
-    });
-
-    if (measDateEl.value === dateIso) {
-      syncMeasureInputsFromDate(dateIso);
-    }
-    syncCloseDayInputsFromDate(dateIso);
-    renderToday();
-    renderLogs();
-    showToast(`Día ${formatShortDate(dateIso)} guardado (${fmtInt.format(logs[dateIso].totalSteps)} pasos)`);
-  }
-
-  // ==================== REGISTROS DIARIOS ====================
-  function handleSaveMeasures() {
-    const dateIso = measDateEl.value || getLocalTodayIso();
-    const w = parseOptionalNumber(measWeightEl.value);
-    const waist = parseOptionalNumber(measWaistEl.value);
-    const note = measNoteEl.value.trim();
-
-    if (w === null && waist === null && !note) {
-      showToast('Ingresá peso, cintura o una nota para guardar.');
-      return;
-    }
-
-    const prev = logs[dateIso] || {};
-    upsertDailyLog(dateIso, {
-      weightKg: w !== null ? w : (Number.isFinite(prev.weightKg) ? prev.weightKg : null),
-      waistCm: waist !== null ? waist : (Number.isFinite(prev.waistCm) ? prev.waistCm : null),
-      note: note || prev.note || '',
-      mergeExistingItems: true
-    });
-
-    if (dateIso === activeDate) {
-      syncCloseDayInputsFromDate(dateIso);
-      renderToday();
-    }
-    renderLogs();
-    showToast(`Medidas del ${formatShortDate(dateIso)} guardadas`);
-  }
-
-  function formatDelta(cur, prev, unit) {
-    if (!Number.isFinite(cur) || !Number.isFinite(prev)) return 'Primer registro';
-    const diff = Math.round((cur - prev) * 10) / 10;
-    if (diff === 0) return 'Sin cambios vs previo';
-    const sign = diff > 0 ? '+' : '';
-    return `${sign}${fmtDec.format(diff)} ${unit} vs previo`;
   }
 
   function renderLogs() {
-    const sortedDates = Object.keys(logs).sort().reverse();
+    const allDates = Object.keys(logs).sort().reverse();
+    const sortedDates = allDates.filter((d) => {
+      const e = logs[d];
+      return e && (e.totalSteps > 0 || (Array.isArray(e.items) && e.items.length > 0));
+    });
     document.getElementById('logs-count-badge').textContent = String(sortedDates.length);
     document.getElementById('logs-total-label').textContent =
       sortedDates.length === 1 ? '1 día' : `${sortedDates.length} días`;
+    document.getElementById('stat-total-days').textContent = String(sortedDates.length);
 
     // KPIs de resumen
     const today = new Date();
@@ -854,7 +758,7 @@
 
     const recentWithSteps = sortedDates
       .map((d) => logs[d])
-      .filter((e) => e.date >= cutoffIso && (e.totalSteps > 0 || (e.items && e.items.length > 0)));
+      .filter((e) => e.date >= cutoffIso);
 
     if (recentWithSteps.length > 0) {
       const avg = Math.round(recentWithSteps.reduce((s, e) => s + e.totalSteps, 0) / recentWithSteps.length);
@@ -866,31 +770,9 @@
       document.getElementById('stat-days-8k').textContent = 'Sin días activos';
     }
 
-    const withWeight = sortedDates.map((d) => logs[d]).filter((e) => Number.isFinite(e.weightKg));
-    if (withWeight.length > 0) {
-      const curW = withWeight[0].weightKg;
-      const prevW = withWeight[1] ? withWeight[1].weightKg : null;
-      document.getElementById('stat-last-weight').textContent = `${fmtDec.format(curW)} kg`;
-      document.getElementById('stat-weight-delta').textContent = formatDelta(curW, prevW, 'kg');
-    } else {
-      document.getElementById('stat-last-weight').textContent = '--';
-      document.getElementById('stat-weight-delta').textContent = 'Sin registros';
-    }
-
-    const withWaist = sortedDates.map((d) => logs[d]).filter((e) => Number.isFinite(e.waistCm));
-    if (withWaist.length > 0) {
-      const curWa = withWaist[0].waistCm;
-      const prevWa = withWaist[1] ? withWaist[1].waistCm : null;
-      document.getElementById('stat-last-waist').textContent = `${fmtDec.format(curWa)} cm`;
-      document.getElementById('stat-waist-delta').textContent = formatDelta(curWa, prevWa, 'cm');
-    } else {
-      document.getElementById('stat-last-waist').textContent = '--';
-      document.getElementById('stat-waist-delta').textContent = 'Sin registros';
-    }
-
     const listEl = document.getElementById('logs-list');
     if (!sortedDates.length) {
-      listEl.innerHTML = `<div class="activity-empty">Todavía no guardaste registros diarios. Sumá actividades en <strong>Calculadora &amp; Hoy</strong> y tocá <strong>Guardar día</strong>, o registrá tu peso y cintura arriba.</div>`;
+      listEl.innerHTML = `<div class="activity-empty">Todavía no hay registros. Sumá actividades en <strong>Hoy</strong> y se guardan solas.</div>`;
       return;
     }
 
@@ -899,7 +781,7 @@
       const hasSteps = e.totalSteps > 0 || (e.items && e.items.length > 0);
       let badgeBg = 'var(--surface-bright)';
       let badgeCol = 'var(--on-surface-variant)';
-      let badgeTxt = 'Solo medidas';
+      let badgeTxt = 'Sin pasos';
 
       if (hasSteps) {
         if (e.totalSteps >= 10000) {
@@ -921,12 +803,6 @@
       if (hasSteps) {
         chips.push(`<span class="log-chip"><strong>${fmtInt.format(e.totalSteps)}</strong> pasos</span>`);
         chips.push(`<span class="log-chip">${fmtInt.format(e.totalKcalGross)} kcal · ${e.totalMinutes} min · ${fmtDec.format(e.totalKm)} km</span>`);
-      }
-      if (Number.isFinite(e.weightKg)) {
-        chips.push(`<span class="log-chip">Peso: <strong>${fmtDec.format(e.weightKg)} kg</strong></span>`);
-      }
-      if (Number.isFinite(e.waistCm)) {
-        chips.push(`<span class="log-chip">Cintura: <strong>${fmtDec.format(e.waistCm)} cm</strong></span>`);
       }
 
       const actsHtml = (e.items && e.items.length)
@@ -966,7 +842,41 @@
     listEl.querySelectorAll('button[data-del-log]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const d = btn.dataset.delLog;
-        if (!window.confirm(`¿Eliminar el registro del ${formatDateDisplay(d)}?`)) return;
+        const entry = logs[d] || {};
+        const hasOtherData = Number.isFinite(entry.weightKg)
+          || Number.isFinite(entry.waistCm)
+          || Number.isFinite(entry.bodyFatPct)
+          || !!(entry.note || '').trim();
+        const question = hasOtherData
+          ? `¿Eliminar solo la actividad NEAT del ${formatDateDisplay(d)}? Se conservan peso y medidas.`
+          : `¿Eliminar el registro del ${formatDateDisplay(d)}?`;
+        if (!window.confirm(question)) return;
+
+        if (hasOtherData) {
+          logs[d] = {
+            ...entry,
+            date: d,
+            items: [],
+            totalSteps: 0,
+            totalKcalGross: 0,
+            totalKcalNet: 0,
+            totalMinutes: 0,
+            totalKm: 0,
+            explicitClearSteps: true,
+            updatedAt: new Date().toISOString()
+          };
+          if (d === activeDate) {
+            draft.items = [];
+            draft.explicitClear = true;
+            saveDraft(true);
+            renderToday();
+          }
+          saveLogs(d);
+          renderLogs();
+          showToast('Actividad NEAT eliminada (medidas conservadas)');
+          return;
+        }
+
         delete logs[d];
         try {
           const delMap = JSON.parse(localStorage.getItem('forma_deleted_logs_v1') || '{}');
@@ -975,8 +885,10 @@
         } catch (_) {}
         saveLogs();
         if (d === activeDate) {
-          syncCloseDayInputsFromDate(d);
+          draft.items = [];
+          saveDraft(true);
           renderToday();
+          setSavedBadge('hidden');
         }
         renderLogs();
         showToast(`Registro del ${formatShortDate(d)} eliminado`);
@@ -986,6 +898,7 @@
 
   function switchToDateInToday(dateIso) {
     if (!dateIso) return;
+    flushAutoSaveToday();
     activeDate = dateIso;
     todayDateEl.value = dateIso;
     draft = {
@@ -993,8 +906,8 @@
       items: logs[dateIso] ? cloneItems(logs[dateIso].items) : []
     };
     saveDraft(true);
-    syncCloseDayInputsFromDate(dateIso);
     renderToday();
+    setSavedBadge(logs[dateIso] ? 'saved' : 'hidden');
   }
 
   function switchMainTab(tabName) {
@@ -1007,114 +920,6 @@
     document.getElementById('panel-logs').classList.toggle('is-active', tabName === 'logs');
   }
 
-  // ==================== EXPORTACIÓN Y RESPALDO ====================
-  function downloadFile(filename, content, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function copyLogsSummary() {
-    const dates = Object.keys(logs).sort().reverse().slice(0, 14);
-    if (!dates.length) {
-      showToast('No hay registros para copiar.');
-      return;
-    }
-    const lines = ['NEAT & Medidas — Sistema Maestro v7.2', ''];
-    for (const d of dates) {
-      const e = logs[d];
-      const parts = [formatDateDisplay(d)];
-      parts.push(`${fmtInt.format(e.totalSteps)} pasos`);
-      if (Number.isFinite(e.weightKg)) parts.push(`${fmtDec.format(e.weightKg)} kg`);
-      if (Number.isFinite(e.waistCm)) parts.push(`${fmtDec.format(e.waistCm)} cm`);
-      if (e.note) parts.push(`"${e.note}"`);
-      lines.push('• ' + parts.join(' | '));
-    }
-    const text = lines.join('\n');
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text)
-        .then(() => showToast('Resumen copiado al portapapeles'))
-        .catch(() => showToast('No se pudo acceder al portapapeles.'));
-    } else {
-      showToast('Copiá desde Exportar CSV/JSON en este navegador.');
-    }
-  }
-
-  function exportCsv() {
-    const dates = Object.keys(logs).sort();
-    if (!dates.length) {
-      showToast('No hay registros para exportar.');
-      return;
-    }
-    const header = ['Fecha', 'Pasos', 'Kcal_Brutas', 'Kcal_Netas', 'Minutos', 'Km', 'Peso_kg', 'Cintura_cm', 'Actividades', 'Nota'];
-    const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [header.join(',')];
-    for (const d of dates) {
-      const e = logs[d];
-      const acts = (e.items || []).map((i) => `${i.label} (${i.minutes > 0 ? i.minutes + 'm' : '+' + i.steps})`).join(' + ');
-      rows.push([
-        e.date,
-        e.totalSteps,
-        e.totalKcalGross,
-        e.totalKcalNet,
-        e.totalMinutes,
-        e.totalKm,
-        Number.isFinite(e.weightKg) ? e.weightKg : '',
-        Number.isFinite(e.waistCm) ? e.waistCm : '',
-        acts,
-        e.note || ''
-      ].map(escCsv).join(','));
-    }
-    downloadFile(`neat_registros_${getLocalTodayIso()}.csv`, '\uFEFF' + rows.join('\n'), 'text/csv;charset=utf-8');
-    showToast('CSV exportado');
-  }
-
-  function exportJson() {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      version: '7.2',
-      logs
-    };
-    downloadFile(`neat_backup_${getLocalTodayIso()}.json`, JSON.stringify(payload, null, 2), 'application/json');
-    showToast('Respaldo JSON descargado');
-  }
-
-  function importJsonFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || '{}'));
-        const incoming = parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : parsed;
-        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
-          throw new Error('Formato JSON inválido');
-        }
-        let importedCount = 0;
-        for (const [k, v] of Object.entries(incoming)) {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && typeof v === 'object') {
-            logs[k] = v;
-            importedCount += 1;
-          }
-        }
-        saveLogs();
-        syncCloseDayInputsFromDate(activeDate);
-        syncMeasureInputsFromDate(measDateEl.value);
-        renderToday();
-        renderLogs();
-        showToast(`${importedCount} día(s) importados`);
-      } catch (err) {
-        showToast('Error importando JSON: ' + err.message, 4000);
-      }
-    };
-    reader.readAsText(file);
-  }
-
   // ==================== EVENTOS ====================
   document.querySelectorAll('.main-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
@@ -1122,34 +927,12 @@
 
   todayDateEl.addEventListener('change', () => {
     if (!todayDateEl.value) return;
+    flushAutoSaveToday();
     switchToDateInToday(todayDateEl.value);
   });
 
-  measDateEl.addEventListener('change', () => {
-    if (!measDateEl.value) return;
-    syncMeasureInputsFromDate(measDateEl.value);
-  });
-
-  document.getElementById('btn-save-past-draft').addEventListener('click', () => {
-    if (!stalePastDraft) return;
-    upsertDailyLog(stalePastDraft.date, {
-      items: stalePastDraft.items,
-      mergeExistingItems: false
-    });
-    const savedDate = stalePastDraft.date;
-    stalePastDraft = null;
-    renderToday();
-    renderLogs();
-    showToast(`Borrador del ${formatShortDate(savedDate)} guardado`);
-  });
-
-  document.getElementById('btn-discard-past-draft').addEventListener('click', () => {
-    stalePastDraft = null;
-    renderToday();
-  });
-
   document.getElementById('btn-add-street').addEventListener('click', () => {
-    const w = parseFloat(weightEl.value);
+    const w = getEffectiveWeightKg();
     const m = parseFloat(streetEl.value);
     const sp = parseFloat(streetSpeedEl.value);
     if (m <= 0) return;
@@ -1157,7 +940,7 @@
   });
 
   document.getElementById('btn-add-incline').addEventListener('click', () => {
-    const w = parseFloat(weightEl.value);
+    const w = getEffectiveWeightKg();
     const m = parseFloat(inclineMinEl.value);
     const sp = parseFloat(inclineSpeedEl.value);
     const g = parseFloat(gradeEl.value);
@@ -1166,7 +949,7 @@
   });
 
   document.getElementById('btn-add-bike').addEventListener('click', () => {
-    const w = parseFloat(weightEl.value);
+    const w = getEffectiveWeightKg();
     const m = parseFloat(bikeEl.value);
     const sp = parseFloat(bikeSpeedEl.value);
     if (m <= 0) return;
@@ -1174,7 +957,7 @@
   });
 
   document.getElementById('btn-add-all').addEventListener('click', () => {
-    const w = parseFloat(weightEl.value);
+    const w = getEffectiveWeightKg();
     const st = parseFloat(streetEl.value);
     const stSp = parseFloat(streetSpeedEl.value);
     const inc = parseFloat(inclineMinEl.value);
@@ -1196,7 +979,9 @@
     const totalAdded = added.reduce((s, x) => s + x.steps, 0);
     draft.explicitClear = false;
     saveDraft(false);
+    scheduleAutoSaveToday();
     renderToday();
+    renderLogs();
     showToast(`+${fmtInt.format(totalAdded)} pasos agregados a hoy`);
   });
 
@@ -1207,52 +992,12 @@
       showToast('Ingresá una cantidad válida de pasos extra.');
       return;
     }
-    const w = parseFloat(weightEl.value);
+    const w = getEffectiveWeightKg();
     addActivityToDraft(calcActivityMetrics('extra', w, { steps: val }));
     inp.value = '';
   });
 
-  document.getElementById('btn-clear-today').addEventListener('click', () => {
-    if (!draft.items.length) return;
-    if (!window.confirm('¿Limpiar las actividades cargadas en este borrador del día?')) return;
-    draft.items = [];
-    draft.explicitClear = true;
-    saveDraft(false);
-    renderToday();
-    showToast('Actividades del borrador limpiadas');
-  });
-
-  document.getElementById('btn-save-day').addEventListener('click', handleSaveDay);
-  document.getElementById('btn-save-measures').addEventListener('click', handleSaveMeasures);
-
-  document.getElementById('btn-copy-summary').addEventListener('click', copyLogsSummary);
-  document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
-  document.getElementById('btn-export-json').addEventListener('click', exportJson);
-  document.getElementById('btn-import-json').addEventListener('click', () => {
-    document.getElementById('in-import-json').click();
-  });
-  document.getElementById('in-import-json').addEventListener('change', (e) => {
-    if (e.target.files && e.target.files[0]) {
-      importJsonFile(e.target.files[0]);
-      e.target.value = '';
-    }
-  });
-
-  presetBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = PRESETS[btn.dataset.preset];
-      streetEl.value = p.street;
-      inclineMinEl.value = p.inclineMin;
-      gradeEl.value = p.grade;
-      bikeEl.value = p.bike;
-      if (p.streetSpeed !== undefined) streetSpeedEl.value = p.streetSpeed;
-      if (p.inclineSpeed !== undefined) inclineSpeedEl.value = p.inclineSpeed;
-      if (p.bikeSpeed !== undefined) bikeSpeedEl.value = p.bikeSpeed;
-      updateCalc(true);
-    });
-  });
-
-  [weightEl, streetEl, streetSpeedEl, inclineMinEl, inclineSpeedEl, gradeEl, bikeEl, bikeSpeedEl].forEach((el) => {
+  [streetEl, streetSpeedEl, inclineMinEl, inclineSpeedEl, gradeEl, bikeEl, bikeSpeedEl].forEach((el) => {
     el.addEventListener('input', () => updateCalc(true));
   });
 
@@ -1287,6 +1032,10 @@
 
   window.addEventListener('online', updateOfflineIndicator);
   window.addEventListener('offline', updateOfflineIndicator);
+  window.addEventListener('pagehide', flushAutoSaveToday);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushAutoSaveToday();
+  });
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
     navigator.serviceWorker.register('../sw.js', { scope: '../' })
@@ -1307,6 +1056,7 @@
   updateCalc(false);
   renderToday();
   renderLogs();
+  setSavedBadge(logs[activeDate] ? 'saved' : 'hidden');
   if (window.parent === window) {
     setTimeout(() => standaloneCloudSync(false), 350);
   }

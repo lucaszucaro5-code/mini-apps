@@ -253,6 +253,21 @@ input, textarea {
   margin: 14px 2px 8px;
 }
 
+.section-caption-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-caption-row .section-caption {
+  margin-bottom: 8px;
+}
+
+.section-caption-row .lumi-slider-hint {
+  white-space: nowrap;
+}
+
 .lumi-label-s {
   font-size: 12px;
   font-weight: 500;
@@ -462,17 +477,7 @@ input, textarea {
 }
 
 /* End of day form inside Today card */
-.close-day-box {
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
 
-.close-day-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--on-surface);
-  margin-bottom: 8px;
-}
 
 .form-row-2 {
   display: grid;
@@ -579,45 +584,7 @@ input, textarea {
 }
 
 /* Presets & Simulator */
-.preset-bar {
-  margin-bottom: 10px;
-}
 
-.lumi-segmented-group {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  width: 100%;
-  background: var(--surface-dim);
-  padding: 4px;
-  border-radius: var(--r-m);
-}
-
-@media (max-width: 480px) {
-  .lumi-segmented-group {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.lumi-segmented-btn {
-  border: none;
-  background: transparent;
-  color: var(--on-surface-variant);
-  min-height: 38px;
-  padding: 7px 9px;
-  border-radius: var(--r-s);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.lumi-segmented-btn.is-active {
-  background: var(--surface-bright);
-  color: var(--on-surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .kpi-strip {
   display: grid;
@@ -626,18 +593,6 @@ input, textarea {
   margin-bottom: 10px;
 }
 
-.kpi-strip-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-@media (max-width: 480px) {
-  .kpi-strip-3 {
-    grid-template-columns: 1fr;
-  }
-}
 
 .lumi-summary-card {
   background: var(--surface-bright);
@@ -744,7 +699,7 @@ input, textarea {
 }
 
 .lumi-slider-hint {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--on-surface-variant);
 }
@@ -960,11 +915,6 @@ input, textarea {
   justify-content: flex-end;
 }
 
-.export-bar {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
 
 /* Toast */
 .neat-toast {
