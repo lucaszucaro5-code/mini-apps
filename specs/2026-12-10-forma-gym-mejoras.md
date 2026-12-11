@@ -102,3 +102,16 @@ Campos nuevos en `sm_gym_state_v1.days[day].exercises[]`:
 ### Pendiente de Lucas
 
 - Confirmación de alcance de importación (medidas + pesos + sesiones ya se implementan; se puede ajustar).
+
+---
+
+## Actualización 2026-12-11 — corrección de rangos y marca de subida
+
+- La “Meta” de reps vuelve a salir del **catálogo de ejercicios** (rango objetivo: 8-10, 10-12, 12-15, etc.). El plan de Supabase queda solo como **prescripción semanal** de series/reps; ya no pisa el rango.
+- El estado guardado se normaliza al cargar: recupera el rango del catálogo sin tocar series, pesos ni historial.
+- Vuelve el chip **`🔼 Subir peso próx.`** en la fila de notas como único control manual de subida; se elimina el toggle duplicado de la fila de progresión.
+- `nextWeightPending` solo queda en `true` cuando la subida es real (tope del rango o marca manual). Si no hay subida, no se marca nada.
+- Un pendiente viejo sin subida real se limpia al cargar el estado.
+- Hiperextensiones: Pos. 9 = 10-12; Pos. 7 = 8-12. Puente de Glúteos = 10-12.
+- Tests nuevos: rangos por ejercicio, limpieza de pendientes y control por chip. `CACHE_NAME` a `forma-luxx-v39`.
+

@@ -825,6 +825,9 @@ const st1 = dbg.getState();
 const press1 = st1.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
 assert.ok(press1, 'Press Inclinado debe existir');
 assert.equal(press1.userWeight, true, 'Tras finalizar, el peso debe quedar como del usuario');
+assert.equal(press1.repMin, 8, 'Press debe conservar el rango 8-10 del catálogo');
+assert.equal(press1.repMax, 10);
+assert.equal(press1.nextWeightPending, false, 'Terminar sin llegar al tope no debe marcar subida');
 assert.equal(st1.days.pierna_b.some((e) => e.catId === 'puente_gluteos'), true, 'Pierna B debe tener Puente de Glúteos');
 const domState = st1.days.torso_b.find((e) => e.catId === 'dominadas');
 assert.ok(domState, 'Torso B debe tener dominadas');
@@ -836,15 +839,20 @@ assert.equal(domState.weight, 0);
 assert.equal(st1.days.pierna_b.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Hip Thrust debe salir de Pierna B');
 
 // Segunda sesión: bajar a 20 y marcar subir la próxima
-const pressCard1 = r1.doc.getElementById('ex-list').children.find((c) => c.querySelector('.weight-input') && c.querySelector('.progression-toggle'));
+const pressCard1 = r1.doc.getElementById('ex-list').children.find((c) => c.querySelector('.weight-input') && c.querySelectorAll('.qnote-chip').find((b) => b.dataset.qnote === 'up'));
 assert.ok(pressCard1, 'Press debe tener control de progresión');
 const wInput1 = pressCard1.querySelector('.weight-input');
 wInput1.value = '20';
 wInput1.dispatchEvent({ type: 'input', target: wInput1 });
 wInput1.dispatchEvent({ type: 'change', target: wInput1 });
-const progBtn1 = pressCard1.querySelector('.progression-toggle');
-assert.ok(progBtn1, 'Debe existir el botón de subir la próxima');
+const progBtn1 = pressCard1.querySelectorAll('.qnote-chip').find((b) => b.dataset.qnote === 'up');
+assert.ok(progBtn1, 'Debe existir el chip de subir la próxima');
 progBtn1.click();
+assert.equal(
+  dbg.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc').progressionMark,
+  true,
+  'El chip debe marcar subir la próxima'
+);
 r1.doc.getElementById('finish-workout-btn').click();
 const st2 = dbg.getState();
 const press2 = st2.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
@@ -973,6 +981,9 @@ assert.equal(press.weightMode, 'per_side', 'dumbbell debe mapearse a per_side');
 assert.equal(press.weight, 22.5);
 assert.equal(press.cue, 'Pauta técnica test');
 assert.equal(press.notes, '', 'row.notes de Supabase es cue técnica, no nota de sesión');
+assert.equal(press.repMin, 8, 'El plan 8-8 no debe pisar el rango objetivo 8-10');
+assert.equal(press.repMax, 10);
+assert.equal(press.sets[0].reps, 8, 'Las series sí usan la prescripción de la semana');
 
 r2.doc.querySelectorAll('.day-tab').find((t) => t.dataset.day === 'torso_b').click();
 r2.doc.getElementById('reset-day-btn').click();
@@ -985,9 +996,9 @@ r2.doc.getElementById('reset-day-btn').click();
 const stepDown = JSON.parse(r2.store['sm_gym_state_v1']).days.pierna_a[0];
 assert.equal(stepDown.weightMode, 'bodyweight');
 assert.equal(stepDown.weight, 0, 'bodyweight no debe sumar +1 kg por (+1 rep vs S7)');
-assert.equal(stepDown.repMin, 13);
-assert.equal(stepDown.repMax, 14);
-assert.equal(stepDown.sets[0].reps, 13);
+assert.equal(stepDown.repMin, 12, 'Step Down debe usar el rango 12-15 del catálogo');
+assert.equal(stepDown.repMax, 15);
+assert.equal(stepDown.sets[0].reps, 13, 'Las reps de la semana salen del sets_expr');
 
 // --- Run 3: estado viejo con peso del plan + historial real => migra al peso real ---
 const oldPress = {
@@ -1048,13 +1059,56 @@ const p4 = r4.sandbox.__formaGymDebug.getState().days.torso_a[0];
 assert.equal(p4.weight, 20, 'El plan nuevo no debe pisar el peso 20 del usuario');
 assert.equal(p4.workingWeight, 20, 'El plan nuevo no debe pisar el workingWeight');
 assert.equal(p4.userWeight, true, 'El peso debe seguir marcado como del usuario');
-assert.equal(p4.repMin, 12, 'El plan sí debe actualizar el rango de reps');
-assert.equal(p4.repMax, 12);
+assert.equal(p4.repMin, 8, 'El plan no debe pisar el rango objetivo 8-10');
+assert.equal(p4.repMax, 10);
 assert.equal(p4.sets.length, 3, 'El plan sí debe actualizar la cantidad de series');
+assert.equal(p4.sets[0].reps, 12, 'El plan sí define las reps de la semana');
 assert.equal(p4.sets[0].weight, 20, 'Las series nuevas deben usar el peso del usuario');
 
+// --- Run 4b: rangos objetivos se corrigen al cargar un estado viejo del plan ---
+const staleRanges = {
+  activeDay: 'torso_b',
+  days: {
+    torso_a: [{ ...oldPress, repMin: 8, repMax: 8, nextWeightPending: true, workingWeight: 22.5, weight: 22.5, progressionMark: false }],
+    pierna_b: [{
+      uid: 'stale_hiper', catId: 'hiperextensiones', name: 'Hiperextensiones en Banco a 45°', variant: 'Posición 7 (Glúteo)',
+      variants: ['Posición 9 (Lumbar/Isquios)', 'Posición 7 (Glúteo)', 'Con Disco al Pecho'],
+      order: '6', weight: 0, weightMode: 'bodyweight', step: 2.5, repMin: 9, repMax: 9,
+      nextWeightPending: true, workingWeight: 0, progressionMark: false,
+      sets: [{ reps: 9, weight: 0, done: false, doneL: false, doneR: false }]
+    }]
+  }
+};
+const rStale = makeHarness({ sm_gym_state_v1: JSON.stringify(staleRanges) });
+const stalePress = rStale.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+assert.equal(stalePress.repMin, 8, 'El estado viejo debe recuperar el rango 8-10');
+assert.equal(stalePress.repMax, 10);
+assert.equal(stalePress.nextWeightPending, false, 'Un pendiente sin subida real debe limpiarse');
+const staleHiper = rStale.sandbox.__formaGymDebug.getState().days.pierna_b.find((e) => e.catId === 'hiperextensiones');
+assert.equal(staleHiper.repMin, 8, 'Hiperextensiones Pos. 7 debe usar 8-12');
+assert.equal(staleHiper.repMax, 12);
+
+// --- Run 4c: fin de sesión sin llegar al tope no marca subida; al tope sí ---
+const rNoTop = makeHarness();
+const pressNoTop = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+pressNoTop.sets.forEach((s) => { s.done = true; s.doneL = true; s.doneR = true; s.reps = 8; });
+rNoTop.doc.getElementById('finish-workout-btn').click();
+const pressNoTopAfter = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+assert.equal(pressNoTopAfter.nextWeightPending, false, 'Sin llegar al tope no debe quedar pendiente');
+assert.equal(pressNoTopAfter.workingWeight, 22.5, 'Debe mantener el peso');
+assert.equal(pressNoTopAfter.sets[0].reps, 9, 'Debe apuntar a +1 rep');
+
+const rTop = makeHarness();
+const pressTop = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+pressTop.sets.forEach((s) => { s.done = true; s.doneL = true; s.doneR = true; s.reps = 10; });
+rTop.doc.getElementById('finish-workout-btn').click();
+const pressTopAfter = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+assert.equal(pressTopAfter.nextWeightPending, true, 'Al llegar al tope debe quedar pendiente la subida');
+assert.equal(pressTopAfter.workingWeight, 25, 'Debe subir 2,5 kg');
+assert.equal(pressTopAfter.sets[0].reps, 8, 'Debe resetear al piso del rango');
+
 // --- Run 5: editar el peso debe actualizar workingWeight y sobrevivir a una recarga ---
-const b1Card = r1.doc.getElementById('ex-list').children.find((c) => c.querySelector('.weight-input') && c.querySelector('.progression-toggle'));
+const b1Card = r1.doc.getElementById('ex-list').children.find((c) => c.querySelector('.weight-input') && c.querySelectorAll('.qnote-chip').find((b) => b.dataset.qnote === 'up'));
 assert.ok(b1Card, 'Debe existir una tarjeta con peso y progresión');
 const b1Input = b1Card.querySelector('.weight-input');
 b1Input.value = '30';

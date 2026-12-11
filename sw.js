@@ -1,4 +1,4 @@
-const CACHE_NAME = 'forma-luxx-v38';
+const CACHE_NAME = 'forma-luxx-v39';
 
 const PRECACHE_URLS = [
   './',
