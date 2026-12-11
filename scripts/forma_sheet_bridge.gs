@@ -183,8 +183,11 @@ function syncBodyLogs_() {
     const notesRaw = row[7] === null || row[7] === undefined ? '' : String(row[7]).trim();
     const notes = notesRaw && notesRaw.indexOf('#ERROR!') < 0 ? notesRaw : '';
     let steps = null;
-    const stepsMatch = String(row[8] || '').match(/(\d[\d.]*)\s*pasos/i);
-    if (stepsMatch) steps = Math.round(parseNumber_(stepsMatch[1]));
+    const stepsMatch = String(row[8] || '').match(/(\d[\d.,]*)\s*pasos/i);
+    if (stepsMatch) {
+      const parsedSteps = Number(stepsMatch[1].replace(/[.,]/g, ''));
+      if (Number.isFinite(parsedSteps)) steps = Math.round(parsedSteps);
+    }
     if (weight === null && waist === null && bodyfat === null && !steps && !notes) continue;
     const payload = { date: date, source: 'gemini_sheet', updated_at: new Date().toISOString() };
     if (weight !== null && weight > 0) payload.weight_kg = weight;

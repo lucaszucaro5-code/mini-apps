@@ -63,7 +63,7 @@ const sheets = {
   'Pesajes, Medidas y Proyección': new MockSheet('Pesajes, Medidas y Proyección', [
     ['Semana', 'Periodo', 'Peso Proyectado'],
     ['Fecha', 'Día', 'Semana', 'Peso (kg)', 'Cintura (cm)', '% Grasa Corporal', 'Variación', 'Notas', 'NEAT'],
-    [new Date(2026, 11, 10), 'Jueves', 'Sem 12', 70.6, null, null, -5.9, 'Nota de prueba', 'NEAT: 9404 pasos'],
+    [new Date(2026, 11, 10), 'Jueves', 'Sem 12', 70.6, null, null, -5.9, 'Nota de prueba', 'NEAT: 9.404 pasos'],
     [new Date(2026, 11, 9), 'Miércoles', 'Sem 12', 70.75, 82.5, 0.1608, -5.75, 'Otra nota', '']
   ]),
   'Auditorías': new MockSheet('Auditorías', [
