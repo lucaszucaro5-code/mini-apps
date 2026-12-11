@@ -343,6 +343,13 @@ function fetchRecentSessions_(days) {
   return { sessions: sessions, sets: sets };
 }
 
+function setTextColumns_(sheet, columns) {
+  const rows = Math.max(sheet.getMaxRows(), 1);
+  columns.forEach((col) => {
+    sheet.getRange(1, col, rows, 1).setNumberFormat('@');
+  });
+}
+
 function writeSessions_(ss, data) {
   const sheet = ss.getSheetByName(TABS.sesiones);
   if (!sheet) return;
@@ -363,6 +370,7 @@ function writeSessions_(ss, data) {
       session.notes || ''
     ]);
   });
+  setTextColumns_(sheet, [1, 2, 3, 7, 8]); // Fecha, Día, Ejercicio, RIR, Notas
   sheet.clearContents();
   if (rows.length) sheet.getRange(1, 1, rows.length, HEADERS.sesiones.length).setValues(rows);
   sheet.setFrozenRows(1);
@@ -433,6 +441,7 @@ function writeRoutine_(ss, data) {
       ]);
     });
   });
+  setTextColumns_(sheet, [1, 3, 5, 7, 8, 10, 11]); // Día, Ejercicio, Reps, Modo, Notas, Últimas reps, Fecha último
   sheet.clearContents();
   if (rows.length) sheet.getRange(1, 1, rows.length, HEADERS.estado.length).setValues(rows);
   sheet.setFrozenRows(1);
@@ -442,6 +451,7 @@ function writeLog_(ss, status, message) {
   try {
     const sheet = ss.getSheetByName(TABS.log);
     if (!sheet) return;
+    setTextColumns_(sheet, [3]); // Detalle
     sheet.appendRow([new Date(), status, String(message || '').slice(0, 800)]);
     const maxRows = sheet.getMaxRows();
     if (maxRows > 101) sheet.deleteRows(2, maxRows - 101);

@@ -57,6 +57,7 @@ class MockRange {
     return this;
   }
   setFontWeight() { return this; }
+  setNumberFormat() { return this; }
 }
 
 const sheets = {
