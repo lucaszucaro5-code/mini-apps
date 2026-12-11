@@ -24,7 +24,7 @@ Las pestañas `Forma Sesiones`, `Forma Estado` y `Forma Log` son de solo lectura
 6. En el editor, elegí la función **`configurar`** y ejecutá. Google te va a pedir autorización; aceptá.
    - **Supabase URL:** `https://eklxzvtujvisvjtblohf.supabase.co`
    - **Supabase secret:** el valor `supabase_secret` de `C:\dev\apps\mini-apps\.secrets.json` (no lo compartas ni lo pegues en el chat).
-   - **Email:** el valor `supabase_app_email` del mismo archivo.
+   - **Email o User ID:** el email de Forma (el `supabase_app_email` del mismo archivo) o tu User ID de Supabase en formato UUID. Si usás el User ID no hace falta consultar la API de usuarios.
 7. Ejecutá **`probarConexion`**. Tiene que decir “Conexión OK”.
 8. Ejecutá **`instalarTrigger`**. Deja la sincronización cada 10 minutos.
 9. Cerrá y volvé a abrir el Sheet: arriba aparece el menú **Forma**.

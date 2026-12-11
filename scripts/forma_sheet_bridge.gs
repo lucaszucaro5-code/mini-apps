@@ -467,12 +467,19 @@ function configurar() {
   if (url.getSelectedButton() !== ui.Button.OK) return;
   const secret = ui.prompt('Forma', 'Supabase secret (sb_secret_...):', ui.ButtonSet.OK_CANCEL);
   if (secret.getSelectedButton() !== ui.Button.OK) return;
-  const email = ui.prompt('Forma', 'Email del usuario de Forma (supabase_app_email):', ui.ButtonSet.OK_CANCEL);
-  if (email.getSelectedButton() !== ui.Button.OK) return;
+  const ident = ui.prompt('Forma', 'Email de Forma o User ID (uuid):', ui.ButtonSet.OK_CANCEL);
+  if (ident.getSelectedButton() !== ui.Button.OK) return;
+  const identValue = ident.getResponseText().trim();
   setProp_('SUPABASE_URL', url.getResponseText().trim() || DEFAULT_SUPABASE_URL);
   setProp_('SUPABASE_SECRET', secret.getResponseText().trim());
-  setProp_('FORMA_USER_EMAIL', email.getResponseText().trim());
-  PropertiesService.getScriptProperties().deleteProperty('FORMA_USER_ID');
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identValue);
+  if (isUuid) {
+    setProp_('FORMA_USER_ID', identValue);
+    PropertiesService.getScriptProperties().deleteProperty('FORMA_USER_EMAIL');
+  } else {
+    setProp_('FORMA_USER_EMAIL', identValue);
+    PropertiesService.getScriptProperties().deleteProperty('FORMA_USER_ID');
+  }
   ui.alert('Forma', 'Configuración guardada. Ahora ejecutá probarConexion() o instalarTrigger().', ui.ButtonSet.OK);
 }
 
