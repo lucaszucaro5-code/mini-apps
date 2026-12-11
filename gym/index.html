@@ -3061,6 +3061,20 @@
         return true;
       }
 
+      function removeOrphanGemelosStep(list) {
+        if (!Array.isArray(list)) return false;
+        const multiIdx = list.findIndex((ex) => ex.catId === 'gemelo_multipower');
+        const stepIdx = list.findIndex((ex) => ex.catId === 'gemelos_step');
+        if (multiIdx < 0 || stepIdx < 0) return false;
+        const step = list[stepIdx];
+        const stepBusy = step && (step.sets || []).some((s) => s.done || s.doneL || s.doneR);
+        if (stepBusy) return false;
+        const multi = list[multiIdx];
+        if (multi && !multi.notes && step && step.notes) multi.notes = step.notes;
+        list.splice(stepIdx, 1);
+        return true;
+      }
+
       function migrateGemelosToMultipower() {
         const list = state.days && state.days.pierna_a;
         if (!Array.isArray(list)) return true;
@@ -3070,6 +3084,7 @@
           const multi = list[multiIdx];
           multi.weightMode = 'total';
           multi.step = 3.5;
+          if (stepIdx >= 0 && !removeOrphanGemelosStep(list)) return false;
           return true;
         }
         if (stepIdx >= 0) {
@@ -5973,6 +5988,7 @@
             }
             removeOrphanHipThrust(merged);
           }
+          if (dk === 'pierna_a') removeOrphanGemelosStep(merged);
           state.appliedPlanSig[dk] = sig;
           changed = true;
         });

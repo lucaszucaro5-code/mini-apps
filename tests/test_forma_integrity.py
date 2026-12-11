@@ -1105,6 +1105,32 @@ assert.equal(g2List.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar d
 assert.equal(g2List.some((e) => e.catId === 'gemelo_multipower'), true);
 assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 2);
 
+// --- Run 12b: si el plan ya insertó el Multipower, sacar el Step huérfano ---
+const gBothState = {
+  activeDay: 'torso_a', catalogRev: 1,
+  days: { pierna_a: [{ ...gMulti, notes: 'nota multi' }, { ...gStep }] }
+};
+const gBoth = makeHarness({ sm_gym_state_v1: JSON.stringify(gBothState) });
+const gBothList = gBoth.sandbox.__formaGymDebug.getState().days.pierna_a;
+assert.equal(gBothList.some((e) => e.catId === 'gemelos_step'), false, 'El Step huérfano debe salir');
+assert.equal(gBothList.filter((e) => e.catId === 'gemelo_multipower').length, 1);
+assert.equal(gBothList.find((e) => e.catId === 'gemelo_multipower').notes, 'nota multi', 'No debe pisar notas propias del Multipower');
+assert.equal(gBoth.sandbox.__formaGymDebug.getState().catalogRev, 2);
+
+// --- Run 12c: con Step huérfano en curso no se toca; al cerrar, sale ---
+const gBothBusy = makeHarness({ sm_gym_state_v1: JSON.stringify({
+  activeDay: 'torso_a', catalogRev: 1,
+  days: { pierna_a: [{ ...gMulti }, { ...gStepBusy }] }
+}) });
+let gBothBusyList = gBothBusy.sandbox.__formaGymDebug.getState().days.pierna_a;
+assert.equal(gBothBusyList.some((e) => e.catId === 'gemelos_step'), true, 'Con Step en curso no debe sacarlo');
+assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 1);
+gBothBusyList.forEach((e) => { if (e.catId === 'gemelos_step') e.sets.forEach((s) => { s.done = false; s.doneL = false; s.doneR = false; }); });
+gBothBusy.sandbox.__formaGymDebug.applyCatalogRev();
+gBothBusyList = gBothBusy.sandbox.__formaGymDebug.getState().days.pierna_a;
+assert.equal(gBothBusyList.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe salir el Step huérfano');
+assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 2);
+
 // --- Run 14: el fin de sesión aplica el criterio automático ---
 const rProg = makeHarness();
 const stProg = rProg.sandbox.__formaGymDebug.getState();
