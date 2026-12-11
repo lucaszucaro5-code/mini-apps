@@ -150,8 +150,10 @@ create table if not exists public.weekly_reviews (
   status text not null default 'proposed'
     check (status in ('proposed','accepted','rejected','partial')),
   created_by text not null default 'opencode',
+  source_key text,
   created_at timestamptz not null default now()
 );
+create unique index if not exists weekly_reviews_source_key_idx on public.weekly_reviews (source_key);
 
 create table if not exists public.review_changes (
   id uuid primary key default gen_random_uuid(),

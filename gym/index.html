@@ -1407,6 +1407,69 @@
       flex-wrap: wrap;
       margin-top: 12px;
     }
+    .gemini-audit-card {
+      background: var(--surface-bright);
+      border: 1px solid var(--primary);
+      border-radius: var(--r-m);
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .gemini-audit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .gemini-audit-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .gemini-audit-status {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: var(--r-full);
+      background: var(--surface-dim);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .gemini-audit-analysis {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--on-surface);
+      margin: 0 0 8px;
+    }
+    .gemini-change {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 7px 0;
+      border-top: 0.5px solid var(--border);
+      font-size: 12px;
+    }
+    .gemini-change-text {
+      flex: 1;
+      min-width: 140px;
+      line-height: 1.35;
+    }
+    .gemini-change-done {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--positive);
+    }
+    .gemini-audit-empty {
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: var(--r-m);
+      border: 1px dashed var(--border);
+      color: var(--on-surface-variant);
+      font-size: 12px;
+      line-height: 1.4;
+    }
     .audit-data-table {
       width: 100%;
       border-collapse: collapse;
@@ -1635,8 +1698,10 @@
         <button class="tiny-btn audit-scope" data-scope="week" type="button">Esta semana</button>
         <button class="tiny-btn audit-scope" data-scope="4w" type="button">4 semanas</button>
         <button class="big-btn primary" id="run-audit-btn" type="button">Auditar ahora</button>
+        <button class="big-btn" id="fetch-gemini-audit-btn" type="button">🔄 Buscar auditoría de Gemini</button>
       </div>
       <div id="audit-report"></div>
+      <div id="gemini-audit-section"></div>
       <div class="audit-actions">
         <button class="big-btn" id="copy-audit-dossier-btn" type="button">📋 Copiar para Gemini</button>
         <button class="big-btn" id="open-import-audit-btn" type="button">📥 Importar de Gemini</button>
@@ -1948,22 +2013,22 @@
           id: 'dominadas',
           name: 'Dominadas',
           isBack: true,
-          repMin: 8,
+          repMin: 5,
           repMax: 12,
-          defaultSets: [10, 10, 10],
+          defaultSets: [5, 5, 5, 5],
           defaultWeight: 0,
           defaultMode: 'bodyweight',
-          step: 2.5,
-          equipType: 'corporal / lastre',
-          defaultRir: '1-2',
+          step: 0,
+          equipType: 'corporal',
+          defaultRir: '1',
           restSec: 120,
-          badges: ['🔗 Usar Straps', '🛡️ Cuello neutro'],
-          cue: 'Hombros deprimidos antes de iniciar el tirón; sin balanceo ni hiperextender el cuello al subir.',
-          refS7: 'Alternativa de tracción vertical · Peso corporal o lastre',
+          badges: ['🔗 Usar Straps', '🛡️ Cuello neutro', 'Sin lastre hasta 4×12'],
+          cue: 'Peso corporal, 4 series de 5 a 12. Hombros deprimidos antes de iniciar el tirón; sin balanceo ni hiperextender el cuello. No usar lastre hasta consolidar 4×12.',
+          refS7: 'Peso corporal · 4×5-12 · sin lastre hasta consolidar 4×12',
           variants: [
-            { name: 'Agarre Neutro', mode: 'bodyweight', weight: 0, step: 2.5 },
-            { name: 'Agarre Prono', mode: 'bodyweight', weight: 0, step: 2.5 },
-            { name: 'Agarre Ancho', mode: 'bodyweight', weight: 0, step: 2.5 }
+            { name: 'Agarre Neutro', mode: 'bodyweight', weight: 0, step: 0 },
+            { name: 'Agarre Prono', mode: 'bodyweight', weight: 0, step: 0 },
+            { name: 'Agarre Ancho', mode: 'bodyweight', weight: 0, step: 0 }
           ]
         },
         curl_barra_w: {
@@ -2471,7 +2536,7 @@
             { order: '0', catId: 'chin_tuck' },
             { order: '1', catId: 'press_inclinado_multi', variantIdx: 0, setsOverride: [8, 8, 8], repMinOverride: 8, repMaxOverride: 8, refOverride: 'S11: 45 kg en discos · 3×8-8-6 → Objetivo: 45 kg · 3×8 parejo (al consolidar 3×10 sube a 48,5 kg)' },
             { order: '2', catId: 'elev_laterales_polea', variantIdx: 1, setsOverride: [11, 11, 11, 11], refOverride: 'S11: 10 kg · 4×10 → Objetivo: 10 kg · 4×11 parejo' },
-            { order: '3', catId: 'dominadas', variantIdx: 1, setsOverride: [8, 8, 8], repMinOverride: 5, repMaxOverride: 8, badgesOverride: ['🔗 Usar Straps', '🛡️ Doble mentón firme'], refOverride: 'Nuevo en Puesto #3 · reemplaza Jalón 66 kg de S11 → Objetivo: peso corporal 3×5-8 (o 2×4 + 1 serie Jalón 66 kg)' },
+            { order: '3', catId: 'dominadas', variantIdx: 1, setsOverride: [5, 5, 5, 5], repMinOverride: 5, repMaxOverride: 12, weightOverride: 0, badgesOverride: ['🔗 Usar Straps', '🛡️ Doble mentón firme', 'Sin lastre hasta 4×12'], refOverride: 'Peso corporal · 4×5-12 · sin lastre hasta consolidar 4×12' },
             { order: '4', catId: 'cruces_polea_baja', variantIdx: 0, setsOverride: [11, 11, 11], refOverride: 'S11: 10 kg/lado · 3×10 → Objetivo: 10 kg/lado · 3×11 parejo' },
             { order: '5', catId: 'remo_esternal', variantIdx: 0, setsOverride: [11, 11, 11], repMinOverride: 10, repMaxOverride: 12, refOverride: 'S11: 52 kg · 12-8-8 → Objetivo: 52 kg · 3×10-12 parejo (Puesto #5 + straps)' },
             { order: '6A', catId: 'curl_polea_atras', variantIdx: 0, refOverride: 'S11: 10 a 12,5 kg · 3×10-12 (o Barra W estrecho 3×9 con 5 kg/l)' },
@@ -3004,7 +3069,7 @@
         let nextReps = sets.length ? Number(sets[0].reps) : repMin;
         let raised = false;
 
-        if (forceRaise || (allAtTop && goodRir && canAddLoad)) {
+        if (forceRaise || (allAtTop && canAddLoad)) {
           nextWeight = Math.round((usedWeight + step) * 100) / 100;
           nextReps = repMin;
           raised = true;
@@ -4003,8 +4068,8 @@
             const canShowRaise = usedNow > 0 || ex.weightMode === 'bodyweight';
             const nextIfConsolidated = Math.round((usedNow + stepValue) * 100) / 100;
             criterion.textContent = canShowRaise
-              ? `Criterio: ${ex.sets.length}×${ex.repMax} + RIR 1-2 → ${formatKg(nextIfConsolidated)} kg; si no, +1 rep.`
-              : `Cargá el peso inicial; después ${ex.sets.length}×${ex.repMax} + RIR 1-2 → sube ${formatKg(stepValue)} kg.`;
+              ? `Criterio: ${ex.sets.length}×${ex.repMax} → ${formatKg(nextIfConsolidated)} kg; si no, +1 rep.`
+              : `Cargá el peso inicial; después ${ex.sets.length}×${ex.repMax} → sube ${formatKg(stepValue)} kg.`;
             progressionRow.appendChild(criterion);
           }
           card.appendChild(progressionRow);
@@ -4670,6 +4735,7 @@
       // 8.5 AUDITORÍA LOCAL + PUENTE GEMINI
       // ============================================================
       let lastAudit = null;
+      let geminiAudits = [];
       let pendingImport = null;
       let auditScope = state.auditScope || 'week';
 
@@ -4859,9 +4925,7 @@
             }
           }
 
-          const exRir = parseRirValue(ex.rir);
-          const goodRir = exRir !== null && exRir >= 1 && exRir <= 2;
-          if (top === prevTop && step > 0 && goodRir && reps >= (ex.repMax || 12) * Math.max(1, (ex.sets || []).length)) {
+          if (top === prevTop && step > 0 && reps >= (ex.repMax || 12) * Math.max(1, (ex.sets || []).length)) {
             const nextW = Math.round((top + step) * 100) / 100;
             add('info', `Candidato a subir: ${name}`, `Mismo peso y objetivo de reps cumplido. Próxima: ${formatKg(nextW)} kg.`, {
               catId: ex.catId,
@@ -5026,8 +5090,113 @@
           reportEl.appendChild(table);
         }
 
+        renderGeminiAudits();
+
         const runBtn = document.getElementById('run-audit-btn');
         if (runBtn) runBtn.textContent = '🔁 Volver a auditar';
+      }
+
+      function geminiAuditStatusLabel(status) {
+        const labels = { proposed: 'Pendiente', accepted: 'Aceptada', rejected: 'Rechazada', partial: 'Parcial' };
+        return labels[status] || status || '';
+      }
+
+      function renderGeminiAudits() {
+        const section = document.getElementById('gemini-audit-section');
+        if (!section) return;
+        section.textContent = '';
+        const heading = document.createElement('div');
+        heading.className = 'audit-section-title';
+        heading.textContent = 'Auditoría de Gemini';
+        section.appendChild(heading);
+
+        if (!supaLoggedIn()) {
+          const empty = document.createElement('div');
+          empty.className = 'gemini-audit-empty';
+          empty.textContent = 'Conectá Forma Cloud desde Home para ver las auditorías que genere Gemini.';
+          section.appendChild(empty);
+          return;
+        }
+        if (!geminiAudits.length) {
+          const empty = document.createElement('div');
+          empty.className = 'gemini-audit-empty';
+          empty.textContent = 'Todavía no hay una auditoría de Gemini. Pedísela a Gemini, esperá que la escriba en el Sheet y tocá “Buscar auditoría de Gemini”.';
+          section.appendChild(empty);
+          return;
+        }
+
+        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
+        geminiAudits.forEach((review) => {
+          const card = document.createElement('div');
+          card.className = 'gemini-audit-card';
+          const head = document.createElement('div');
+          head.className = 'gemini-audit-head';
+          const title = document.createElement('div');
+          title.className = 'gemini-audit-title';
+          title.textContent = '🤖 ' + (review.week_label || 'Auditoría de Gemini');
+          const status = document.createElement('span');
+          status.className = 'gemini-audit-status';
+          status.textContent = geminiAuditStatusLabel(review.status);
+          head.appendChild(title);
+          head.appendChild(status);
+          card.appendChild(head);
+          if (review.analysis) {
+            const analysis = document.createElement('p');
+            analysis.className = 'gemini-audit-analysis';
+            analysis.textContent = review.analysis;
+            card.appendChild(analysis);
+          }
+          const changes = review.review_changes || [];
+          changes.forEach((ch) => {
+            const row = document.createElement('div');
+            row.className = 'gemini-change';
+            const txt = document.createElement('span');
+            txt.className = 'gemini-change-text';
+            const day = ch.day_key ? (DAY_LBL[ch.day_key] || ch.day_key) + ' · ' : '';
+            const rationale = ch.rationale ? ` — ${ch.rationale}` : '';
+            txt.textContent = `${day}${ch.exercise_ref || ''}: ${ch.field} ${ch.from_value || '—'} → ${ch.to_value || '—'}${rationale}`;
+            row.appendChild(txt);
+            if (ch.status === 'proposed') {
+              const okBtn = document.createElement('button');
+              okBtn.type = 'button';
+              okBtn.className = 'hud-btn positive';
+              okBtn.textContent = 'Aceptar';
+              okBtn.addEventListener('click', () => decideReviewChange(review, ch, 'accepted'));
+              const noBtn = document.createElement('button');
+              noBtn.type = 'button';
+              noBtn.className = 'hud-btn';
+              noBtn.textContent = 'Rechazar';
+              noBtn.addEventListener('click', () => decideReviewChange(review, ch, 'rejected'));
+              row.appendChild(okBtn);
+              row.appendChild(noBtn);
+            } else {
+              const done = document.createElement('span');
+              done.className = 'gemini-change-done';
+              done.textContent = geminiAuditStatusLabel(ch.status);
+              row.appendChild(done);
+            }
+            card.appendChild(row);
+          });
+          section.appendChild(card);
+        });
+      }
+
+      async function fetchGeminiAudits(manual = false) {
+        if (!supaLoggedIn()) {
+          if (manual) showToast('Conectá Forma Cloud desde Home para buscar la auditoría de Gemini');
+          renderGeminiAudits();
+          return;
+        }
+        const res = await supaFetch('/rest/v1/weekly_reviews?select=id,week_label,period_start,period_end,analysis,status,created_by,created_at,review_changes(id,day_key,exercise_ref,field,from_value,to_value,rationale,status)&created_by=eq.gemini&order=created_at.desc&limit=3');
+        if (!res.ok || !Array.isArray(res.data)) {
+          if (manual) showToast('No se pudo buscar la auditoría de Gemini');
+          return;
+        }
+        geminiAudits = res.data;
+        renderGeminiAudits();
+        if (manual) {
+          showToast(geminiAudits.length ? '🤖 Auditoría de Gemini actualizada' : 'Todavía no hay auditorías de Gemini');
+        }
       }
 
       function runAuditNow() {
@@ -5105,6 +5274,7 @@
         }
         renderActiveView(true);
         try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (_) {}
+        if (supaLoggedIn() && navigator.onLine) fetchGeminiAudits();
       }
 
       function closeAuditView() {
@@ -5600,6 +5770,7 @@
       document.getElementById('open-audit-btn').addEventListener('click', openAuditView);
       document.getElementById('audit-back-btn').addEventListener('click', closeAuditView);
       document.getElementById('run-audit-btn').addEventListener('click', runAuditNow);
+      document.getElementById('fetch-gemini-audit-btn').addEventListener('click', () => fetchGeminiAudits(true));
       document.querySelectorAll('.audit-scope').forEach((btn) => {
         btn.addEventListener('click', () => {
           auditScope = btn.dataset.scope || 'week';
@@ -5808,7 +5979,7 @@
         updateSyncStatusUI();
         if (!supaLoggedIn()) { showToast('Conectá tu cuenta en la app principal (Home → píldora de sync).'); return; }
         const ok = await fetchPlanFromSupabase();
-        if (ok) { applyPlanToState({ force: true }); fetchWeeklyReviews(); showToast('Plan actualizado (' + planVersionLabel() + ')'); }
+        if (ok) { applyPlanToState({ force: true }); fetchWeeklyReviews(); fetchGeminiAudits(); showToast('Plan actualizado (' + planVersionLabel() + ')'); }
         else showToast('Sin conexión con Forma Cloud');
       });
       document.getElementById('sync-logout-btn').addEventListener('click', () => {
@@ -6069,7 +6240,7 @@
       // --- REVISIÓN SEMANAL (propuestas con aceptar/rechazar) ---
       async function fetchWeeklyReviews() {
         if (!supaLoggedIn()) return;
-        const res = await supaFetch('/rest/v1/weekly_reviews?select=id,week_label,analysis,status,review_changes(id,day_key,exercise_ref,field,from_value,to_value,rationale,status)&status=eq.proposed&order=created_at.desc&limit=3');
+        const res = await supaFetch('/rest/v1/weekly_reviews?select=id,week_label,analysis,status,created_by,review_changes(id,day_key,exercise_ref,field,from_value,to_value,rationale,status)&status=eq.proposed&order=created_at.desc&limit=3');
         if (!res.ok || !Array.isArray(res.data)) return;
         renderReviewBanner(res.data);
       }
@@ -6092,7 +6263,8 @@
           card.className = 'review-card';
           const title = document.createElement('div');
           title.className = 'review-title';
-          title.textContent = '📋 Revisión semanal — ' + (review.week_label || 'propuestas del Sistema Maestro');
+          const isGemini = review.created_by === 'gemini';
+          title.textContent = (isGemini ? '🤖 Auditoría de Gemini — ' : '📋 Revisión semanal — ') + (review.week_label || 'propuestas del Sistema Maestro');
           card.appendChild(title);
           if (review.analysis) {
             const a = document.createElement('p');
@@ -6154,6 +6326,7 @@
           if (decision === 'accepted') applyAcceptedChangeLocally(ch);
           applyPlanToState({ force: true });
           fetchWeeklyReviews();
+          fetchGeminiAudits();
         });
       }
 
@@ -6176,7 +6349,7 @@
       }
 
       async function applyReviewChangeToPlan(ch) {
-        const fieldMap = { target_weight_kg: 'target_weight_kg', target_reps_min: 'target_reps_min', target_reps_max: 'target_reps_max', target_sets: 'target_sets' };
+        const fieldMap = { target_weight_kg: 'target_weight_kg', target_reps_min: 'target_reps_min', target_reps_max: 'target_reps_max', target_sets: 'target_sets', notes: 'notes' };
         const field = fieldMap[ch.field] || null;
         if (!field || ch.to_value === null || ch.to_value === undefined || ch.to_value === '') return;
         const dayRes = await supaFetch('/rest/v1/routine_days?select=id&day_key=eq.' + encodeURIComponent(ch.day_key || ''));
@@ -6287,6 +6460,7 @@
         if (supaLoggedIn() && navigator.onLine) {
           fetchPlanFromSupabase().then((ok) => { if (ok) applyPlanToState(); });
           fetchWeeklyReviews();
+          fetchGeminiAudits();
           flushSessionQueue();
         }
       }
@@ -6302,6 +6476,7 @@
           lastCloudPlanSyncMs = nowMs;
           fetchPlanFromSupabase().then((ok) => { if (ok) applyPlanToState(); });
           fetchWeeklyReviews();
+          fetchGeminiAudits();
           flushSessionQueue();
         }
         if (isFormFieldFocused()) {

@@ -700,6 +700,13 @@ const press1 = st1.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
 assert.ok(press1, 'Press Inclinado debe existir');
 assert.equal(press1.userWeight, true, 'Tras finalizar, el peso debe quedar como del usuario');
 assert.equal(st1.days.pierna_b.some((e) => e.catId === 'puente_gluteos'), true, 'Pierna B debe tener Puente de Glúteos');
+const domState = st1.days.torso_b.find((e) => e.catId === 'dominadas');
+assert.ok(domState, 'Torso B debe tener dominadas');
+assert.equal(domState.sets.length, 4, 'Dominadas debe arrancar en 4 series');
+assert.equal(domState.repMin, 5);
+assert.equal(domState.repMax, 12);
+assert.equal(domState.step, 0, 'Dominadas no debe sumar lastre');
+assert.equal(domState.weight, 0);
 assert.equal(st1.days.pierna_b.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Hip Thrust debe salir de Pierna B');
 
 // Segunda sesión: bajar a 20 y marcar subir la próxima
@@ -1054,8 +1061,11 @@ assert.equal(prog2.weight, 20, 'Si no llegó al tope debe mantener el peso');
 assert.equal(prog2.reps, 10, 'Si no llegó al tope debe apuntar a 1 rep más que la serie más baja');
 assert.equal(prog2.raised, false);
 const prog3 = dbg.computeNextTarget(mkProgEx([12, 12, 12], 20, '0', 2.5, 8, 12));
-assert.equal(prog3.weight, 20, '12-12-12 con RIR 0 no debe subir: falta buen RIR');
-assert.equal(prog3.reps, 12, 'Con RIR 0 debe repetir el tope del rango');
+assert.equal(prog3.weight, 22.5, '12-12-12 debe subir aunque el RIR sea 0');
+assert.equal(prog3.reps, 8, 'Al subir debe volver al piso del rango');
+const prog3b = dbg.computeNextTarget(mkProgEx([12, 12, 12], 20, '3', 2.5, 8, 12));
+assert.equal(prog3b.weight, 22.5, '12-12-12 debe subir aunque el RIR sea 3');
+assert.equal(prog3b.reps, 8);
 const prog4 = dbg.computeNextTarget(mkProgEx([10, 10, 9], 20, '1-2', 2.5, 8, 12, true));
 assert.equal(prog4.weight, 22.5, 'La marca manual debe forzar la subida');
 assert.equal(prog4.reps, 8, 'La marca manual debe resetear al piso del rango');
@@ -1063,8 +1073,14 @@ const prog5 = dbg.computeNextTarget({ ...mkProgEx([5, 5, 4], 0, '1', 2.5, 5, 8),
 assert.equal(prog5.weight, 0, 'Bodyweight sin llegar al tope no debe sumar lastre');
 assert.equal(prog5.reps, 5, 'Bodyweight sin llegar al tope debe apuntar a 5');
 const prog6 = dbg.computeNextTarget({ ...mkProgEx([8, 8, 8], 0, '1', 2.5, 5, 8), weightMode: 'bodyweight' });
-assert.equal(prog6.weight, 2.5, 'Bodyweight al tope con buen RIR debe sumar lastre');
+assert.equal(prog6.weight, 2.5, 'Bodyweight al tope con step > 0 debe sumar lastre');
 assert.equal(prog6.reps, 5);
+const dom5 = dbg.computeNextTarget({ ...mkProgEx([5, 5, 5, 5], 0, '1', 0, 5, 12), weightMode: 'bodyweight' });
+assert.equal(dom5.weight, 0, 'Dominadas sin lastre no deben inventar peso');
+assert.equal(dom5.reps, 6, 'Dominadas 5-5-5-5 deben apuntar a 6');
+const dom12 = dbg.computeNextTarget({ ...mkProgEx([12, 12, 12, 12], 0, '1', 0, 5, 12), weightMode: 'bodyweight' });
+assert.equal(dom12.weight, 0, 'Dominadas 4x12 siguen sin lastre');
+assert.equal(dom12.reps, 12, 'Dominadas 4x12 se mantienen en 12');
 const prog7 = dbg.computeNextTarget({
   sets: [{ reps: 12, weight: 20, done: true }, { reps: 12, weight: 20, done: false }, { reps: 12, weight: 20, done: false }],
   weight: 20, weightMode: 'total', perSetWeight: false, step: 2.5, repMin: 8, repMax: 12, rir: '1-2', progressionMark: false
@@ -1541,6 +1557,40 @@ const mainScript = scripts[scripts.length - 1];
             check=False,
         )
         self.assertEqual(proc.returncode, 0, f"Fallo en test de inputs/pesos/loop de Gym:\n{proc.stderr}")
+
+
+    def test_sheet_bridge_syntax_and_mock_runtime(self) -> None:
+        bridge = REPO_ROOT / "scripts" / "forma_sheet_bridge.gs"
+        self.assertTrue(bridge.is_file(), "Falta scripts/forma_sheet_bridge.gs")
+        fd, check_path = tempfile.mkstemp(suffix="-sheet-bridge.js", text=True)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(bridge.read_text(encoding="utf-8"))
+            syntax = subprocess.run(
+                ["node", "--check", check_path],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        finally:
+            try:
+                os.unlink(check_path)
+            except OSError:
+                pass
+        self.assertEqual(syntax.returncode, 0, f"Error de sintaxis en el puente Sheet:\n{syntax.stderr}")
+
+        runtime = subprocess.run(
+            ["node", str(REPO_ROOT / "tests" / "test_sheet_bridge.mjs")],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+            cwd=str(REPO_ROOT),
+        )
+        self.assertEqual(runtime.returncode, 0, f"Fallo el runtime mock del puente Sheet:\n{runtime.stderr}\n{runtime.stdout}")
 
 
 if __name__ == "__main__":

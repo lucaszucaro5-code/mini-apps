@@ -57,9 +57,10 @@ Campos nuevos en `sm_gym_state_v1.days[day].exercises[]`:
 8. La revisión semanal aceptada actualiza `workingWeight` del ejercicio afectado.
 9. La importación sobre una sesión existente hace merge por ejercicio: conserva `notes`, `perSetWeight`, `rir` y el detalle de series si el bloque no trae reps nuevas; el preview avisa que se actualiza.
 10. La importación de medidas hace spread del log previo (`{ ...prev, ...overrides }`) para no borrar claves desconocidas de `sm_neat_v7_2_logs`.
-11. Progresión automática al finalizar: si todas las series hechas llegaron a `repMax` con RIR 1-2, sube el `step` de la máquina y resetea el objetivo de reps a `repMin`; si no, mantiene el peso y apunta a `min(reps hechas) + 1`, con tope en `repMax`. La marca manual “Subir la próxima” fuerza la subida y el reset. Si el peso usado es 0 y el modo no es `bodyweight`, no inventa una carga: espera que Lucas cargue el peso inicial.
+11. Progresión automática al finalizar: si todas las series hechas llegaron a `repMax`, sube el `step` de la máquina y resetea el objetivo de reps a `repMin`, **sin condición de RIR** (Lucas entrena casi siempre a RIR 1; el RIR se sigue registrando y auditando). Si no, mantiene el peso y apunta a `min(reps hechas) + 1`, con tope en `repMax`. La marca manual “Subir la próxima” fuerza la subida y el reset. Si el peso usado es 0 y el modo no es `bodyweight`, no inventa una carga: espera que Lucas cargue el peso inicial.
 12. La migración de catálogo `catalogRev = 2` reemplaza `gemelos_step` por `gemelo_multipower` en Pierna A; si el Step tiene series tildadas, espera a que se cierre la sesión. La fila de Pierna A en Supabase quedó con 4×12-15, 40 kg totales (20 por lado) y `weight_mode=total`; la variante unilateral usa 20 kg.
 13. El doble “Finalizar” sin series nuevas no reescribe el objetivo ni duplica la sesión: si ya hay una sesión guardada del mismo día/día de rutina y no hay marca manual ni ediciones, se ignora con aviso. Si hay marca manual o edición, se permite guardar.
+14. Dominadas: 4×5-12 a peso corporal, `step = 0`; sin lastre hasta consolidar 4×12. La progresión sube reps de 5 a 12; la auditoría no sugiere lastre. El día que Lucas consolide 4×12 se habilita lastre en una etapa aparte.
 
 ### Auditoría
 

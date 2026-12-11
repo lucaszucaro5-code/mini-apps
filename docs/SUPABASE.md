@@ -26,9 +26,17 @@ Esquema versionado: `supabase/schema.sql`. Spec: `specs/2026-12-05-forma-v3-supa
 | `neat_logs` | actividades NEAT por día | app (NEAT) | app |
 | `meal_extras` | extras de comidas por día | app (Meals) | app |
 | `progress_photos` | registro de fotos de progreso | **Muse** (`forma_write.py foto`) | app (futuro), Muse |
-| `weekly_reviews` | análisis semanal + estado (proposed/accepted/rejected/partial) | `weekly_review.py push-proposals` (análisis), app (al decidir) | app (Gym), análisis |
+| `weekly_reviews` | análisis semanal + estado (proposed/accepted/rejected/partial) | `weekly_review.py push-proposals` (análisis), `forma_sheet_bridge.gs` (`created_by=gemini`), app (al decidir) | app (Gym), análisis |
 | `review_changes` | propuestas granulares (de → a) con estado | idem | app (Gym) |
 | Storage bucket `progress-photos` | fotos privadas (carpeta por `auth.uid()`) | **Muse** (script) | usuario autenticado |
+
+`weekly_reviews.source_key` es unique: el puente del Sheet la usa para no duplicar una auditoría de Gemini si el trigger corre varias veces.
+
+## Puente Google Sheet v8.0 → Supabase
+
+- `scripts/forma_sheet_bridge.gs`: Apps Script pegado al Sheet v8.0. Lee `Pesajes` y `Auditorías`, escribe `body_logs`, `weekly_reviews` y `review_changes`; además escribe `Forma Sesiones` y `Forma Estado` para que Gemini audite con datos reales.
+- Setup paso a paso: `docs/SHEET_BRIDGE.md`.
+- Corre en Google cada 10 minutos; no depende de la PC ni consume tokens de IA.
 
 ## Scripts locales (en `scripts/`)
 
