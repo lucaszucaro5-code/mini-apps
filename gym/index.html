@@ -1647,7 +1647,7 @@
         <span class="day-tab-sub">Lunes</span>
       </button>
       <button class="day-tab" data-day="pierna_a" type="button">
-        <span class="day-tab-title">Pierna A</span>
+        <span class="day-tab-title">Corredor</span>
         <span class="day-tab-sub">Martes</span>
       </button>
       <button class="day-tab" data-day="torso_b" type="button">
@@ -1655,8 +1655,8 @@
         <span class="day-tab-sub">Jueves</span>
       </button>
       <button class="day-tab" data-day="pierna_b" type="button">
-        <span class="day-tab-title">Pierna B</span>
-        <span class="day-tab-sub">Viernes</span>
+        <span class="day-tab-title">V-Shape</span>
+        <span class="day-tab-sub">Vie/Sáb</span>
       </button>
       <button class="day-tab" data-day="history" type="button">
         <span class="day-tab-title">Historial</span>
@@ -1668,7 +1668,7 @@
     <section id="workout-view">
       <div class="day-banner">
         <div>
-          <h2 id="day-title">Lunes — Torso A</h2>
+          <h2 id="day-title">Lunes — Torso A + Abdomen 1</h2>
           <p id="day-subtitle">Sistema Maestro · Blindaje C1-C3 activo</p>
         </div>
         <div class="day-actions">
@@ -2434,6 +2434,128 @@
             { name: 'Con Barra', mode: 'total', weight: 40, step: 3.5 }
           ]
         },
+        gemelos_prensa: {
+          id: 'gemelos_prensa',
+          name: 'Gemelos en Prensa Sentado',
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [12, 12],
+          defaultWeight: 40,
+          defaultMode: 'total',
+          step: 2.5,
+          equipType: 'prensa',
+          defaultRir: '1-2',
+          restSec: 60,
+          badges: ['Pausa 2 s abajo', 'Complemento gastrocnemio'],
+          cue: '2 series complementarias de gastrocnemio. Rodillas casi extendidas sin bloquear, pausa de 2 s abajo en estiramiento.',
+          refS7: 'v9: Carga progresiva · 2×12-15 parejo',
+          variants: [
+            { name: 'Prensa Sentado', mode: 'total', weight: 40, step: 2.5 },
+            { name: 'Prensa 45° Piernas Extendidas', mode: 'total', weight: 40, step: 2.5 }
+          ]
+        },
+        vuelo_posterior_polea: {
+          id: 'vuelo_posterior_polea',
+          name: 'Vuelo Posterior Unilateral en Polea (Brazo Extendido)',
+          isUnilateral: true,
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [15, 15, 15],
+          defaultWeight: 5,
+          defaultMode: 'per_side',
+          step: 2.5,
+          equipType: 'polea',
+          defaultRir: '1',
+          restSec: 60,
+          badges: ['Por lado', '🛡️ Cuello neutro'],
+          cue: 'Soga o cabo a altura de hombro, brazo casi extendido; cruzar delante del torso y frenar el codo en línea de espalda sin encoger el trapecio.',
+          refS7: 'v9: Carga base · 3×15/lado · RIR 1',
+          variants: [
+            { name: 'Polea Altura Hombro (Carga Base)', mode: 'per_side', weight: 5, step: 2.5 },
+            { name: 'Con Mancuerna Ligera', mode: 'per_side', weight: 5, step: 2.5 }
+          ]
+        },
+        jalon_cara: {
+          id: 'jalon_cara',
+          name: 'Jalón a la Cara — Retracción Escapular (Sin Rotación Externa)',
+          isBack: true,
+          repMin: 10,
+          repMax: 12,
+          defaultSets: [12, 12],
+          defaultWeight: 15,
+          defaultMode: 'total',
+          step: 2.5,
+          equipType: 'polea',
+          defaultRir: '1-2',
+          restSec: 60,
+          badges: ['Sin rotación externa forzada', '🛡️ Doble mentón'],
+          cue: 'Sin rotación externa forzada; juntar omóplatos atrás y abajo con pausa de 1 s y doble mentón.',
+          refS7: 'v9: 15-18 kg · 2×10-12 · RIR 1-2',
+          variants: [
+            { name: 'Polea a la Cara (Soga/Cabo)', mode: 'total', weight: 15, step: 2.5 },
+            { name: 'Face Pull con Rotación', mode: 'total', weight: 15, step: 2.5 }
+          ]
+        },
+        pullover_polea: {
+          id: 'pullover_polea',
+          name: 'Pullover en Polea Alta (Brazo Casi Recto)',
+          isBack: true,
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [12, 12, 12],
+          defaultWeight: 15,
+          defaultMode: 'total',
+          step: 2.5,
+          equipType: 'polea',
+          defaultRir: '1-2',
+          restSec: 60,
+          badges: ['Ancho dorsal frontal', '0 fatiga de bíceps'],
+          cue: 'Soga o barra recta, torso 30°, cerrar axilas hacia muslos; cuello alineado y brazo casi recto.',
+          refS7: 'v9: 15-22,5 kg · 3×12-15 · RIR 1-2',
+          variants: [
+            { name: 'Polea Alta con Soga', mode: 'total', weight: 15, step: 2.5 },
+            { name: 'Polea Alta con Barra Recta', mode: 'total', weight: 15, step: 2.5 }
+          ]
+        },
+        curl_invertido: {
+          id: 'curl_invertido',
+          name: 'Curl Invertido en Polea Baja o Barra W (Antebrazo)',
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [12, 12],
+          defaultWeight: 10,
+          defaultMode: 'total',
+          step: 2.5,
+          equipType: 'polea / barra W',
+          defaultRir: '1-2',
+          restSec: 60,
+          badges: ['Braquiorradial · Antebrazo'],
+          cue: 'Agarre prono ancho hombros, muñecas neutras; estímulo directo de braquiorradial y extensores.',
+          refS7: 'v9: Carga ligera · 2×12-15 · RIR 1-2',
+          variants: [
+            { name: 'Polea Baja Agarre Prono', mode: 'total', weight: 10, step: 2.5 },
+            { name: 'Barra W Prona', mode: 'total', weight: 10, step: 2.5 }
+          ]
+        },
+        crunch_inverso: {
+          id: 'crunch_inverso',
+          name: 'Crunch Inverso en Colchoneta (Retroversión Pélvica)',
+          repMin: 12,
+          repMax: 15,
+          defaultSets: [12, 12, 12, 12],
+          defaultWeight: 0,
+          defaultMode: 'bodyweight',
+          step: 0,
+          equipType: 'corporal',
+          defaultRir: '1-2',
+          restSec: 60,
+          badges: ['🛡️ Cráneo 100% apoyado', 'Sin silla romana ni colgado'],
+          cue: 'Blindado C1-C3: cráneo 100% apoyado y relajado; enrollar pelvis despejando sacro lentamente (bajada 2-3 s).',
+          refS7: 'v9: Peso corporal · 4×12-15 · RIR 1-2',
+          variants: [
+            { name: 'En Colchoneta (Cráneo apoyado)', mode: 'bodyweight', weight: 0, step: 0 }
+          ]
+        },
         elev_pierna_tobillera: {
           id: 'elev_pierna_tobillera',
           name: 'Elevaciones Laterales de Pierna c/Tobillera',
@@ -2542,69 +2664,69 @@
       const DAYS_TEMPLATE = {
         torso_a: {
           id: 'torso_a',
-          title: 'Lunes — Torso A',
+          title: 'Lunes — Torso A + Abdomen 1',
           subtitle: 'Sistema Maestro · Blindaje C1-C3 y Straps obligatorios',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
             { order: '1', catId: 'press_inclinado_manc' },
-            { order: '2', catId: 'elev_laterales_polea', variantIdx: 0 },
-            { order: '3', catId: 'remo_esternal', variantIdx: 0 },
-            { order: '4', catId: 'pec_deck', variantIdx: 0 },
-            { order: '5', catId: 'jalon_pecho', variantIdx: 0 },
-            { order: '6A', catId: 'curl_barra_w', variantIdx: 0 },
-            { order: '6B', catId: 'curl_martillo', variantIdx: 0 },
-            { order: '7', catId: 'triceps_polea_alta', variantIdx: 0 },
-            { order: '8', catId: 'deltoides_post', variantIdx: 0 }
+            { order: '2', catId: 'elev_laterales_polea', variantIdx: 0, setsOverride: [10, 10, 10, 10], weightOverride: 10 },
+            { order: '3', catId: 'jalon_pecho', variantIdx: 0 },
+            { order: '4', catId: 'pec_deck', variantIdx: 0, rirOverride: '1' },
+            { order: '5', catId: 'remo_esternal', variantIdx: 0 },
+            { order: '6A', catId: 'curl_polea_atras', variantIdx: 0, rirOverride: '1' },
+            { order: '6B', catId: 'curl_martillo', variantIdx: 0, setsOverride: [11, 11], rirOverride: '1' },
+            { order: '7', catId: 'triceps_polea_alta', variantIdx: 0, rirOverride: '1' },
+            { order: '8A', catId: 'vuelo_posterior_polea', variantIdx: 0 },
+            { order: '8B', catId: 'jalon_cara', variantIdx: 0, setsOverride: [10, 10] },
+            { order: '9', catId: 'crunch_maquina', variantIdx: 0, setsOverride: [10, 10, 10, 10], weightOverride: 52 }
           ]
         },
         pierna_a: {
           id: 'pierna_a',
-          title: 'Martes — Pierna A + Abdomen 1',
-          subtitle: 'Sistema Maestro · Cuádriceps, Femorales, Estabilidad BIT y Core',
+          title: 'Martes — Pierna Única Corredor',
+          subtitle: 'Sistema Maestro · Cadena posterior, estabilidad y sóleo para correr',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
-            { order: '1', catId: 'prensa_45', variantIdx: 0 },
-            { order: '2', catId: 'step_down', variantIdx: 0 },
-            { order: '3', catId: 'sillon_cuads', variantIdx: 0 },
-            { order: '4', catId: 'femoral_sentado', variantIdx: 0 },
-            { order: '5', catId: 'gemelo_multipower', variantIdx: 0 },
-            { order: '6', catId: 'hiperextensiones', variantIdx: 0 },
-            { order: '7A', catId: 'crunch_maquina', variantIdx: 0 },
-            { order: '7B', catId: 'deadbug', variantIdx: 0 }
+            { order: '1', catId: 'prensa_45', variantIdx: 0, setsOverride: [10, 10, 10], weightOverride: 80 },
+            { order: '2', catId: 'femoral_sentado', variantIdx: 0, setsOverride: [10, 10, 10, 10] },
+            { order: '3', catId: 'puente_gluteos', variantIdx: 0, setsOverride: [12, 12, 12], weightOverride: 25 },
+            { order: '4', catId: 'step_down', variantIdx: 0, setsOverride: [15, 15] },
+            { order: '5', catId: 'elev_pierna_tobillera', variantIdx: 0, setsOverride: [11, 11, 11] },
+            { order: '6', catId: 'soleo_sentado', variantIdx: 0 },
+            { order: '7', catId: 'gemelos_prensa', variantIdx: 0 }
           ]
         },
         torso_b: {
           id: 'torso_b',
-          title: 'Jueves — Torso B',
-          subtitle: 'Sistema Maestro · Dominadas antes del Remo + Straps obligatorios',
+          title: 'Jueves — Torso B + Abdomen 2',
+          subtitle: 'Sistema Maestro · Tracción vertical + Straps obligatorios',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
-            { order: '1', catId: 'press_inclinado_multi', variantIdx: 0, setsOverride: [8, 8, 8], repMinOverride: 8, repMaxOverride: 10, refOverride: 'S11: 45 kg en discos · 3×8-8-6 → Objetivo: 45 kg · 3×8 parejo (al consolidar 3×10 sube a 48,5 kg)' },
-            { order: '2', catId: 'elev_laterales_polea', variantIdx: 1, setsOverride: [11, 11, 11, 11], refOverride: 'S11: 10 kg · 4×10 → Objetivo: 10 kg · 4×11 parejo' },
-            { order: '3', catId: 'dominadas', variantIdx: 1, setsOverride: [5, 5, 5, 5], repMinOverride: 5, repMaxOverride: 12, weightOverride: 0, badgesOverride: ['🔗 Usar Straps', '🛡️ Doble mentón firme', 'Sin lastre hasta 4×12'], refOverride: 'Peso corporal · 4×5-12 · sin lastre hasta consolidar 4×12' },
-            { order: '4', catId: 'cruces_polea_baja', variantIdx: 0, setsOverride: [11, 11, 11], refOverride: 'S11: 10 kg/lado · 3×10 → Objetivo: 10 kg/lado · 3×11 parejo' },
-            { order: '5', catId: 'remo_esternal', variantIdx: 0, setsOverride: [11, 11, 11], repMinOverride: 10, repMaxOverride: 12, refOverride: 'S11: 52 kg · 12-8-8 → Objetivo: 52 kg · 3×10-12 parejo (Puesto #5 + straps)' },
-            { order: '6A', catId: 'curl_polea_atras', variantIdx: 0, refOverride: 'S11: 10 a 12,5 kg · 3×10-12 (o Barra W estrecho 3×9 con 5 kg/l)' },
-            { order: '6B', catId: 'curl_martillo', variantIdx: 0, refOverride: 'S11: 10 kg c/u · 2×10 → Objetivo: 10 kg c/u · 2×10 (braquial + antebrazo)' },
-            { order: '7A', catId: 'triceps_polea_alta', variantIdx: 1, setsOverride: [10, 10, 10], weightOverride: 40, restOverride: 75, refOverride: 'S11: 40 kg · 10-10-8-7 → Objetivo: 40 kg · 3×10 parejo' },
-            { order: '7B', catId: 'triceps_sobre_cabeza', variantIdx: 0, refOverride: 'Nuevo complemento · 15-20 kg · 2×12 (estiramiento cabeza larga)' },
-            { order: '8', catId: 'deltoides_post', variantIdx: 0, setsOverride: [12, 12, 12], refOverride: 'S11: 15 kg · 2×12 → Objetivo: 3×12 parejo' }
+            { order: '1', catId: 'press_inclinado_multi', variantIdx: 0 },
+            { order: '2', catId: 'elev_laterales_polea', variantIdx: 1, setsOverride: [10, 10, 10], weightOverride: 15, rirOverride: '2' },
+            { order: '3', catId: 'jalon_pecho', variantIdx: 0, setsOverride: [10, 10, 10, 10] },
+            { order: '4', catId: 'cruces_polea_baja', variantIdx: 0 },
+            { order: '5', catId: 'remo_esternal', variantIdx: 0, setsOverride: [11, 11, 11], weightOverride: 45 },
+            { order: '6A', catId: 'vuelo_posterior_polea', variantIdx: 0 },
+            { order: '6B', catId: 'jalon_cara', variantIdx: 0, setsOverride: [10, 10] },
+            { order: '7', catId: 'crunch_inverso', variantIdx: 0 }
           ]
         },
         pierna_b: {
           id: 'pierna_b',
-          title: 'Viernes — Pierna B + Abdomen 2',
-          subtitle: 'Sistema Maestro · Glúteo, Isquios, Sóleo y Core anti-rotación',
+          title: 'Viernes/Sábado — Especialización V-Shape',
+          subtitle: 'Sistema Maestro · Hombros, espalda, brazos y core',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
-            { order: '1', catId: 'prensa_45', variantIdx: 0, refOverride: 'Vie S7: 75 kg · 4×9 → Objetivo: 75 kg · 4×10 parejo (o 78,5 kg · 4×8)' },
-            { order: '2', catId: 'puente_gluteos', variantIdx: 0 },
-            { order: '3', catId: 'femoral_sentado', variantIdx: 0 },
-            { order: '4', catId: 'elev_pierna_tobillera', variantIdx: 0 },
-            { order: '5', catId: 'soleo_sentado', variantIdx: 0 },
-            { order: '6', catId: 'hiperextensiones', variantIdx: 1, setsOverride: [9, 9, 9, 9], repMinOverride: 8, repMaxOverride: 12, badgesOverride: ['⚙️ Banco Pos. 7 (Glúteo)', '🛡️ Doble mentón'], refOverride: 'S7: Pos. 7 · 4×8 → Objetivo: Pos. 7 · 4×9 parejo' },
-            { order: '7A', catId: 'crunch_maquina', variantIdx: 0 },
-            { order: '7B', catId: 'pallof_polea', variantIdx: 0 }
+            { order: '1', catId: 'curl_barra_w', variantIdx: 0, rirOverride: '1' },
+            { order: '2', catId: 'triceps_polea_alta', variantIdx: 1, setsOverride: [10, 10, 10], weightOverride: 40, rirOverride: '1' },
+            { order: '3', catId: 'elev_laterales_polea', variantIdx: 0, setsOverride: [10, 10, 10, 10], weightOverride: 10, rirOverride: '1' },
+            { order: '4', catId: 'pullover_polea', variantIdx: 0 },
+            { order: '5A', catId: 'curl_martillo', variantIdx: 0, setsOverride: [11, 11], rirOverride: '1' },
+            { order: '5B', catId: 'triceps_sobre_cabeza', variantIdx: 0, setsOverride: [12, 12, 12], rirOverride: '1' },
+            { order: '6', catId: 'curl_invertido', variantIdx: 0 },
+            { order: '7A', catId: 'crunch_maquina', variantIdx: 0, setsOverride: [12, 12, 12], weightOverride: 52 },
+            { order: '7B', catId: 'deadbug', variantIdx: 0, setsOverride: [12, 12] }
           ]
         }
       };
@@ -2765,6 +2887,16 @@
           const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('cadera'));
           if (idx >= 0) return idx;
         }
+        if (cat.id === 'curl_invertido') {
+          if (nName.includes('polea')) {
+            const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('polea'));
+            if (idx >= 0) return idx;
+          }
+          if (nName.includes('barra w')) {
+            const idx = cat.variants.findIndex((v) => normalizeTxt(v.name).includes('barra w prona'));
+            if (idx >= 0) return idx;
+          }
+        }
         return 0;
       }
 
@@ -2796,10 +2928,12 @@
           lastWorkoutDay: 'torso_a',
           auditReturnDay: 'torso_a',
           auditScope: 'week',
-          catalogRev: 0,
+          catalogRev: 3,
           exportOnlyDone: false,
           weekOverride: null,
           appliedPlanSig: {},
+          appliedPlanVersions: {},
+          planMigrationOfficial: {},
           workoutTimer: { status: 'idle', startedAt: null, accumulatedMs: 0 },
           restTimer: { running: false, endAt: null, totalSec: 90, label: '' },
           days: {
@@ -2907,6 +3041,7 @@
             ...def,
             ...parsed,
             appliedPlanSig: { ...(parsed.appliedPlanSig || {}) },
+            appliedPlanVersions: { ...(def.appliedPlanVersions || {}), ...(parsed.appliedPlanVersions || {}) },
             days: { ...def.days, ...(parsed.days || {}) },
             workoutTimer: { ...def.workoutTimer, ...(parsed.workoutTimer || {}) },
             restTimer: { ...def.restTimer, ...(parsed.restTimer || {}) }
@@ -3210,6 +3345,8 @@
       function migrateGemelosToMultipower() {
         const list = state.days && state.days.pierna_a;
         if (!Array.isArray(list)) return true;
+        // v9.0: Pierna Única Corredor ya usa Gemelos en Prensa; no inyectar el Gemelo Multipower viejo.
+        if (list.some((ex) => ex.catId === 'gemelos_prensa')) return true;
         const multiIdx = list.findIndex((ex) => ex.catId === 'gemelo_multipower');
         const stepIdx = list.findIndex((ex) => ex.catId === 'gemelos_step');
         if (multiIdx >= 0) {
@@ -3986,7 +4123,7 @@
           const prevRow = document.createElement('div');
           prevRow.className = 'ghost-prev';
           const prevSpan = document.createElement('span');
-          const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
+          const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
           const dayLabel = DAY_SHORT_LABELS[exactGhost.session.dayId] || exactGhost.session.dayTitle || '';
           const rirSuffix = exactGhost.ex.rir ? ` · RIR ${exactGhost.ex.rir}` : '';
           prevSpan.innerHTML = `👻 <strong>Último registro:</strong> ${exactGhost.session.dateLabel}${dayLabel ? ` (${dayLabel})` : ''} — ${formatRepsSummary(exactGhost.ex.sets)} @ ${formatWeightSummary(exactGhost.ex)}${rirSuffix}`;
@@ -4864,15 +5001,15 @@
 
       const MUSCLE_GROUPS = {
         press_inclinado_manc: 'pecho', press_inclinado_multi: 'pecho', pec_deck: 'pecho', cruces_polea_baja: 'pecho',
-        remo_esternal: 'espalda', jalon_pecho: 'espalda', dominadas: 'espalda', barra_hexagonal: 'espalda',
-        elev_laterales_polea: 'hombro', deltoides_post: 'hombro',
-        curl_barra_w: 'biceps', curl_polea_atras: 'biceps', curl_martillo: 'biceps',
+        remo_esternal: 'espalda', jalon_pecho: 'espalda', pullover_polea: 'espalda', dominadas: 'espalda', barra_hexagonal: 'espalda',
+        elev_laterales_polea: 'hombro', deltoides_post: 'hombro', vuelo_posterior_polea: 'hombro', jalon_cara: 'hombro',
+        curl_barra_w: 'biceps', curl_polea_atras: 'biceps', curl_martillo: 'biceps', curl_invertido: 'biceps',
         triceps_polea_alta: 'triceps', triceps_sobre_cabeza: 'triceps',
         prensa_45: 'cuadriceps', step_down: 'cuadriceps', sillon_cuads: 'cuadriceps',
         femoral_sentado: 'femoral', hiperextensiones: 'femoral',
         hip_thrust_cinturon: 'gluteo', puente_gluteos: 'gluteo',
-        gemelos_step: 'gemelo', soleo_sentado: 'gemelo', gemelo_multipower: 'gemelo',
-        crunch_maquina: 'core', deadbug: 'core', pallof_polea: 'core', silla_romana: 'core',
+        gemelos_step: 'gemelo', gemelos_prensa: 'gemelo', soleo_sentado: 'gemelo', gemelo_multipower: 'gemelo',
+        crunch_maquina: 'core', crunch_inverso: 'core', deadbug: 'core', pallof_polea: 'core', silla_romana: 'core',
         chin_tuck: 'cuello'
       };
 
@@ -5248,7 +5385,7 @@
           return;
         }
 
-        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
+        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
         geminiAudits.forEach((review) => {
           const card = document.createElement('div');
           card.className = 'gemini-audit-card';
@@ -5545,9 +5682,9 @@
             const normalized = normalizeImportKey(value);
             const sessionText = normalizeTxt(value);
             if (sessionText.includes('torso a') || sessionText.includes('torso_a')) out.session = 'torso_a';
-            else if (sessionText.includes('pierna a') || sessionText.includes('pierna_a')) out.session = 'pierna_a';
+            else if (sessionText.includes('pierna a') || sessionText.includes('pierna_a') || sessionText.includes('pierna unica') || sessionText.includes('corredor')) out.session = 'pierna_a';
             else if (sessionText.includes('torso b') || sessionText.includes('torso_b')) out.session = 'torso_b';
-            else if (sessionText.includes('pierna b') || sessionText.includes('pierna_b')) out.session = 'pierna_b';
+            else if (sessionText.includes('pierna b') || sessionText.includes('pierna_b') || sessionText.includes('v-shape') || sessionText.includes('v shape') || sessionText.includes('especializacion')) out.session = 'pierna_b';
             else out.session = dayMap[normalized] || (DAYS_TEMPLATE[normalized] ? normalized : null);
             return;
           }
@@ -5978,7 +6115,9 @@
           `;
           item.addEventListener('click', () => {
             const list = state.days[state.activeDay];
-            list.push(createExerciseInstance({ order: String(list.length), catId: cat.id }));
+            const added = createExerciseInstance({ order: String(list.length), catId: cat.id });
+            added.manual = true;
+            list.push(added);
             saveState();
             catalogModal.classList.remove('open');
             renderActiveView();
@@ -6046,22 +6185,28 @@
         if (n.includes('pec-deck') || n.includes('pec deck')) return EXERCISE_CATALOG.pec_deck;
         if (n.includes('cruces en polea')) return EXERCISE_CATALOG.cruces_polea_baja;
         if (n.includes('jalon al pecho')) return EXERCISE_CATALOG.jalon_pecho;
+        if (n.includes('jalon a la cara') || n.includes('retencion escapular')) return EXERCISE_CATALOG.jalon_cara;
+        if (n.includes('pullover')) return EXERCISE_CATALOG.pullover_polea;
+        if (n.includes('vuelo posterior') || (n.includes('brazo extendido') && n.includes('polea'))) return EXERCISE_CATALOG.vuelo_posterior_polea;
         if (n.includes('dominadas')) return EXERCISE_CATALOG.dominadas;
+        if (n.includes('curl invertido')) return EXERCISE_CATALOG.curl_invertido;
         if (n.includes('curl') && n.includes('barra w')) return EXERCISE_CATALOG.curl_barra_w;
         if (n.includes('curl') && n.includes('brazo atras')) return EXERCISE_CATALOG.curl_polea_atras;
         if (n.includes('martillo')) return EXERCISE_CATALOG.curl_martillo;
-        if (n.includes('triceps') && n.includes('sobre la cabeza')) return EXERCISE_CATALOG.triceps_sobre_cabeza;
+        if (n.includes('triceps') && (n.includes('sobre la cabeza') || n.includes('sobre cabeza'))) return EXERCISE_CATALOG.triceps_sobre_cabeza;
         if (n.includes('triceps')) return EXERCISE_CATALOG.triceps_polea_alta;
         if (n.includes('deltoides posterior') || n.includes('face pull') || n.includes('pajaros')) return EXERCISE_CATALOG.deltoides_post;
+        if (n.includes('gemelos') && n.includes('prensa')) return EXERCISE_CATALOG.gemelos_prensa;
+        if (n.includes('gemelo') && n.includes('multipower')) return EXERCISE_CATALOG.gemelo_multipower;
+        if (n.includes('gemelos parado') || n.includes('gemelos step')) return EXERCISE_CATALOG.gemelos_step;
         if (n.includes('prensa')) return EXERCISE_CATALOG.prensa_45;
         if (n.includes('step down')) return EXERCISE_CATALOG.step_down;
         if (n.includes('sillon de cuadriceps')) return EXERCISE_CATALOG.sillon_cuads;
         if (n.includes('femoral')) return EXERCISE_CATALOG.femoral_sentado;
         if (n.includes('puente de gluteos')) return EXERCISE_CATALOG.puente_gluteos;
-        if (n.includes('gemelo') && n.includes('multipower')) return EXERCISE_CATALOG.gemelo_multipower;
-        if (n.includes('gemelos parado')) return EXERCISE_CATALOG.gemelos_step;
         if (n.includes('soleo')) return EXERCISE_CATALOG.soleo_sentado;
         if (n.includes('hiperextensiones')) return EXERCISE_CATALOG.hiperextensiones;
+        if (n.includes('crunch') && n.includes('inverso')) return EXERCISE_CATALOG.crunch_inverso;
         if (n.includes('crunch')) return EXERCISE_CATALOG.crunch_maquina;
         if (n.includes('deadbug')) return EXERCISE_CATALOG.deadbug;
         if (n.includes('hip thrust')) return EXERCISE_CATALOG.hip_thrust_cinturon;
@@ -6254,7 +6399,25 @@
           byDay[dk].push(row);
         }
         Object.keys(byDay).forEach((dk) => byDay[dk].sort((a, b) => compareOrderKeys(a.order_key, b.order_key)));
-        PLAN.version = verRow ? verRow.version : (PLAN.version || '');
+        const nextVersion = verRow ? (verRow.version || '') : (PLAN.version || '');
+        if (nextVersion && PLAN && PLAN.version && PLAN.version !== nextVersion && PLAN.days) {
+          // Guardar qué catIds eran oficiales de la versión anterior para no borrar
+          // extras agregados a mano desde el catálogo al migrar de versión.
+          const guard = {};
+          ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
+            const prevRows = Array.isArray(PLAN.days[dk]) ? PLAN.days[dk] : [];
+            if (!prevRows.length) return;
+            guard[dk] = prevRows.map((row) => {
+              const cat = matchCatalogForSheetRow(row && row.name ? row.name : '');
+              return cat ? cat.id : '__plan__';
+            });
+          });
+          if (Object.keys(guard).length) {
+            state.planMigrationOfficial = Object.assign({}, state.planMigrationOfficial || {}, guard);
+            saveState({ silent: true });
+          }
+        }
+        PLAN.version = nextVersion;
         PLAN.constants = verRow ? verRow.constants : (PLAN.constants || null);
         PLAN.days = byDay;
         PLAN.updatedAt = new Date().toISOString();
@@ -6310,6 +6473,8 @@
       function applyPlanToState(options = {}) {
         const forceApply = !!(options && options.force);
         if (!state.appliedPlanSig || typeof state.appliedPlanSig !== 'object') state.appliedPlanSig = {};
+        if (!state.appliedPlanVersions || typeof state.appliedPlanVersions !== 'object') state.appliedPlanVersions = {};
+        const planVer = String((PLAN && PLAN.version) || '').trim();
         let changed = false;
         ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => {
           const planRows = (PLAN.days && PLAN.days[dk]) || [];
@@ -6318,15 +6483,21 @@
           const current = (state.days && state.days[dk]) || [];
           const anyDone = current.some((ex) => (ex.sets || []).some((s) => s.done || s.doneL || s.doneR));
           if (anyDone) return; // nunca pisar una sesión en curso
-          if (!forceApply && state.appliedPlanSig[dk] === sig) return; // plan idéntico ya aplicado
+          const versionChanged = !!planVer && state.appliedPlanVersions[dk] !== planVer;
+          if (!forceApply && !versionChanged && state.appliedPlanSig[dk] === sig) return; // plan idéntico ya aplicado
           applyPendingWorkingWeights(dk);
 
           const next = planRows.map(mapSupabaseExercise);
           const usedUids = new Set();
+          // Cambio de versión del plan (v8 -> v9): reemplaza los ejercicios oficiales
+          // y conserva solo los personalizados del usuario (catId __custom__).
+          const pool = versionChanged ? current.slice() : current;
+          if (versionChanged && dk === 'pierna_b') removeOrphanHipThrust(pool);
+          if (versionChanged && dk === 'pierna_a') removeOrphanGemelosStep(pool);
           const merged = next.map((planEx) => {
-            let currentEx = current.find((ex) => ex.catId === planEx.catId && ex.variant === planEx.variant);
+            let currentEx = pool.find((ex) => ex.catId === planEx.catId && ex.variant === planEx.variant);
             if (!currentEx) {
-              currentEx = current.find((ex) => ex.catId === planEx.catId);
+              currentEx = pool.find((ex) => ex.catId === planEx.catId);
               if (currentEx) {
                 // Si el usuario eligió otra variante del mismo ejercicio, respetarla.
                 planEx.variant = currentEx.variant;
@@ -6339,12 +6510,23 @@
             return mergePreservingUserLoad(planEx, currentEx || null);
           });
           // Conservar extras/custom que no estén en el plan oficial.
-          current.forEach((ex) => {
+          // En cambio de versión solo sobreviven los ejercicios propios (__custom__).
+          pool.forEach((ex) => {
             if (ex.uid && usedUids.has(ex.uid)) return;
             if (merged.some((m) => m.catId === ex.catId && m.variant === ex.variant)) return;
+            if (versionChanged) {
+              const oldOfficial = (state.planMigrationOfficial && state.planMigrationOfficial[dk]) || null;
+              const oldOfficialSet = oldOfficial ? new Set(oldOfficial) : null;
+              const isUserExtra = ex.catId === '__custom__' || ex.manual === true ||
+                (oldOfficialSet && !oldOfficialSet.has(ex.catId));
+              if (!isUserExtra) return;
+            }
             merged.push(ex);
           });
           state.days[dk] = merged;
+          if (versionChanged && state.planMigrationOfficial && state.planMigrationOfficial[dk]) {
+            delete state.planMigrationOfficial[dk];
+          }
           if (dk === 'pierna_b') {
             const hip = merged.find((ex) => ex.catId === 'hip_thrust_cinturon');
             const puente = merged.find((ex) => ex.catId === 'puente_gluteos');
@@ -6357,6 +6539,7 @@
           }
           if (dk === 'pierna_a') removeOrphanGemelosStep(merged);
           state.appliedPlanSig[dk] = sig;
+          if (planVer) state.appliedPlanVersions[dk] = planVer;
           changed = true;
         });
         if (changed) { saveState({ silent: true }); renderActiveView(false); }
@@ -6382,7 +6565,7 @@
         if (!active.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
         box.style.display = 'block';
         box.innerHTML = '';
-        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna A', torso_b: 'Torso B', pierna_b: 'Pierna B' };
+        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
         active.forEach((review) => {
           const card = document.createElement('div');
           card.className = 'review-card';

@@ -784,7 +784,7 @@ function makeHarness(seedStorage = {}) {
 
 // --- Run 1: Clean boot + day switch + history empty-state + finish workout ---
 const r1 = makeHarness();
-assert.equal(r1.doc.getElementById('ex-list').children.length, 10, 'Torso A debe renderizar 10 ejercicios');
+assert.equal(r1.doc.getElementById('ex-list').children.length, 12, 'Torso A v9 debe renderizar 12 ejercicios');
 assert.equal(r1.doc.getElementById('hist-tab-count').textContent, '0 reg.', 'Historial inicial debe ser 0 reg.');
 assert.match(r1.doc.getElementById('keep-preview').textContent, /LUNES — TORSO A/);
 
@@ -800,8 +800,8 @@ const torsoATab = dayTabs.find((t) => t.dataset.day === 'torso_a');
 assert.ok(piernaATab && histTab && torsoATab);
 
 piernaATab.click();
-assert.equal(r1.doc.getElementById('day-title').textContent, 'Martes — Pierna A + Abdomen 1');
-assert.equal(r1.doc.getElementById('ex-list').children.length, 9, 'Pierna A debe renderizar 9 ejercicios');
+assert.equal(r1.doc.getElementById('day-title').textContent, 'Martes — Pierna Única Corredor');
+assert.equal(r1.doc.getElementById('ex-list').children.length, 8, 'Pierna Única Corredor v9 debe renderizar 8 ejercicios');
 
 // Clicking history twice must NOT duplicate empty-state
 histTab.click();
@@ -828,15 +828,21 @@ assert.equal(press1.userWeight, true, 'Tras finalizar, el peso debe quedar como 
 assert.equal(press1.repMin, 8, 'Press debe conservar el rango 8-10 del catálogo');
 assert.equal(press1.repMax, 10);
 assert.equal(press1.nextWeightPending, false, 'Terminar sin llegar al tope no debe marcar subida');
-assert.equal(st1.days.pierna_b.some((e) => e.catId === 'puente_gluteos'), true, 'Pierna B debe tener Puente de Glúteos');
-const domState = st1.days.torso_b.find((e) => e.catId === 'dominadas');
-assert.ok(domState, 'Torso B debe tener dominadas');
-assert.equal(domState.sets.length, 4, 'Dominadas debe arrancar en 4 series');
-assert.equal(domState.repMin, 5);
-assert.equal(domState.repMax, 12);
-assert.equal(domState.step, 0, 'Dominadas no debe sumar lastre');
-assert.equal(domState.weight, 0);
-assert.equal(st1.days.pierna_b.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Hip Thrust debe salir de Pierna B');
+assert.equal(st1.days.pierna_a.some((e) => e.catId === 'puente_gluteos'), true, 'Pierna Única Corredor v9 debe tener Puente de Glúteos');
+assert.equal(st1.days.pierna_a.some((e) => e.catId === 'gemelos_prensa'), true, 'Pierna Única Corredor v9 debe tener Gemelos en Prensa');
+assert.equal(st1.days.pierna_a.some((e) => e.catId === 'sillon_cuads'), false, 'Pierna Única Corredor v9 ya no tiene Sillón de Cuádriceps');
+assert.equal(st1.days.torso_b.some((e) => e.catId === 'dominadas'), false, 'Torso B v9 ya no tiene dominadas');
+assert.equal(st1.days.torso_b.some((e) => e.catId === 'jalon_pecho'), true, 'Torso B v9 debe tener Jalón al Pecho');
+assert.equal(st1.days.torso_b.some((e) => e.catId === 'crunch_inverso'), true, 'Torso B v9 debe tener Crunch Inverso');
+assert.equal(st1.days.torso_a.some((e) => e.catId === 'vuelo_posterior_polea'), true, 'Torso A v9 debe tener Vuelo Posterior Unilateral');
+assert.equal(st1.days.torso_a.some((e) => e.catId === 'jalon_cara'), true, 'Torso A v9 debe tener Jalón a la Cara');
+assert.equal(st1.days.torso_a.some((e) => e.catId === 'crunch_maquina'), true, 'Torso A v9 debe tener Crunch en Máquina');
+assert.equal(st1.days.torso_a.some((e) => e.catId === 'curl_polea_atras'), true, 'Torso A v9 debe tener Curl Bíceps Polea Baja');
+assert.equal(st1.days.pierna_b.some((e) => e.catId === 'prensa_45'), false, 'V-Shape v9 no debe tener Prensa');
+assert.equal(st1.days.pierna_b.some((e) => e.catId === 'pullover_polea'), true, 'V-Shape v9 debe tener Pullover');
+assert.equal(st1.days.pierna_b.some((e) => e.catId === 'curl_invertido'), true, 'V-Shape v9 debe tener Curl Invertido');
+assert.equal(st1.days.pierna_b.some((e) => e.catId === 'deadbug'), true, 'V-Shape v9 debe tener Deadbug');
+assert.equal(st1.days.pierna_b.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Hip Thrust no debe estar en V-Shape');
 
 // Segunda sesión: bajar a 20 y marcar subir la próxima
 const pressCard1 = r1.doc.getElementById('ex-list').children.find((c) => c.querySelector('.weight-input') && c.querySelectorAll('.qnote-chip').find((b) => b.dataset.qnote === 'up'));
@@ -1407,6 +1413,132 @@ const domBusy = { ...oldDom, sets: oldDom.sets.map((s) => ({ ...s, done: true, d
 const domWait = makeHarness({ sm_gym_state_v1: JSON.stringify({ activeDay: 'torso_b', catalogRev: 2, days: { torso_b: [domBusy] } }) });
 assert.equal(domWait.sandbox.__formaGymDebug.getState().days.torso_b[0].sets.length, 3, 'Con dominadas en curso no debe migrar');
 assert.equal(domWait.sandbox.__formaGymDebug.getState().catalogRev, 2);
+
+// --- Run 17: plan v9.0 reemplaza oficiales viejos, conserva custom y pesos, y mapea ejercicios nuevos ---
+const v9PlanCache = {
+  version: 'v9.0', updatedAt: '2026-12-17T12:00:00Z', constants: null,
+  days: {
+    torso_a: [
+      { order_key: '1', name: 'Press Inclinado con Mancuernas (30°)', sets_expr: '3 x 8 parejo (RIR 1-2)', target_sets: 3, target_reps_min: 8, target_reps_max: 8, rir: '1-2', target_weight_expr: '22,5 kg c/u', target_weight_kg: 22.5, weight_mode: 'dumbbell', notes: 'n' },
+      { order_key: '8A', name: 'Vuelo Posterior Unilateral en Polea (Brazo Extendido)', sets_expr: '3 x 15 parejo / lado (RIR 1)', target_sets: 3, target_reps_min: 15, target_reps_max: 15, rir: '1', target_weight_expr: 'Carga base', target_weight_kg: null, weight_mode: null, notes: 'a' },
+      { order_key: '8B', name: 'Jalón a la Cara — Retracción Escapular (Sin Rotación Externa)', sets_expr: '2 x 10-12 parejo (RIR 1-2)', target_sets: 2, target_reps_min: 10, target_reps_max: 12, rir: '1-2', target_weight_expr: '15-18 kg', target_weight_kg: 15, weight_mode: null, notes: 'b' }
+    ],
+    pierna_a: [
+      { order_key: '7', name: 'Gemelos en Prensa Sentado', sets_expr: '2 x 12-15 parejo (RIR 1-2)', target_sets: 2, target_reps_min: 12, target_reps_max: 15, rir: '1-2', target_weight_expr: 'Carga progresiva', target_weight_kg: null, weight_mode: null, notes: 'g' }
+    ],
+    torso_b: [
+      { order_key: '7', name: 'Crunch Inverso en Colchoneta (Retroversión Pélvica)', sets_expr: '4 x 12-15 controladas (RIR 1-2)', target_sets: 4, target_reps_min: 12, target_reps_max: 15, rir: '1-2', target_weight_expr: 'Peso corporal', target_weight_kg: null, weight_mode: 'bodyweight', notes: 'c' }
+    ],
+    pierna_b: [
+      { order_key: '2', name: 'Extensión de Tríceps en Polea Barra Plana', sets_expr: '3 x 10 parejo (RIR 1)', target_sets: 3, target_reps_min: 10, target_reps_max: 10, rir: '1', target_weight_expr: '40 kg', target_weight_kg: 40, weight_mode: null, notes: 't' },
+      { order_key: '4', name: 'Pullover en Polea Alta (Brazo Casi Recto)', sets_expr: '3 x 12-15 parejo (RIR 1-2)', target_sets: 3, target_reps_min: 12, target_reps_max: 15, rir: '1-2', target_weight_expr: '15-22,5 kg', target_weight_kg: 15, weight_mode: null, notes: 'p' },
+      { order_key: '6', name: 'Curl Invertido en Polea Baja o Barra W (Antebrazo)', sets_expr: '2 x 12-15 parejo (RIR 1-2)', target_sets: 2, target_reps_min: 12, target_reps_max: 15, rir: '1-2', target_weight_expr: 'Carga ligera', target_weight_kg: null, weight_mode: null, notes: 'ci' },
+      { order_key: '7B', name: 'Deadbug Controlado', sets_expr: '2 x 12 / lado (Control)', target_sets: 2, target_reps_min: 12, target_reps_max: 12, rir: null, target_weight_expr: 'Peso corporal', target_weight_kg: null, weight_mode: 'bodyweight', notes: 'd' }
+    ]
+  }
+};
+const oldV8State = {
+  activeDay: 'torso_a', catalogRev: 3, appliedPlanSig: {},
+  planMigrationOfficial: { torso_a: ['press_inclinado_manc'], pierna_b: ['prensa_45'] },
+  days: {
+    torso_a: [
+      { ...oldPress, weight: 20, workingWeight: 20, userWeight: true, sets: [{ reps: 8, weight: 20, done: false }] },
+      { uid: 'custom1', catId: '__custom__', name: 'Mi ejercicio', variant: 'Estándar', order: '•', weight: 10, weightMode: 'total', sets: [{ reps: 10, weight: 10, done: false }], repMin: 8, repMax: 12 },
+      { uid: 'extra_sillon', catId: 'sillon_cuads', name: 'Sillón de Cuádriceps', variant: 'Bilateral (Pausa 1s arriba)', variants: ['Bilateral (Pausa 1s arriba)'], order: '10', weight: 38, weightMode: 'total', sets: [{ reps: 12, weight: 38, done: false }], repMin: 10, repMax: 12 }
+    ],
+    torso_b: [
+      { uid: 'old_dom', catId: 'dominadas', name: 'Dominadas Pronas (o Neutras)', variant: 'Agarre Prono', variants: ['Agarre Prono'], order: '3', weight: 0, weightMode: 'bodyweight', step: 0, repMin: 5, repMax: 12, sets: [{ reps: 5, weight: 0, done: false, doneL: false, doneR: false }] },
+      { uid: 'manual_extra', catId: 'silla_romana', name: 'Elevaciones de Piernas en Silla Romana', variant: 'Silla Romana (Apoyo codos)', variants: ['Silla Romana (Apoyo codos)'], order: '11', manual: true, weight: 0, weightMode: 'bodyweight', sets: [{ reps: 12, weight: 0, done: false }], repMin: 12, repMax: 15 }
+    ],
+    pierna_b: [{ uid: 'old_prensa_b', catId: 'prensa_45', name: 'Prensa a 45°', variant: 'Pies ancho cadera, puntas rotadas', variants: ['Pies ancho cadera, puntas rotadas'], order: '1', weight: 75, weightMode: 'total', sets: [{ reps: 10, weight: 75, done: false }] }]
+  }
+};
+const rV9 = makeHarness({ sm_gym_state_v1: JSON.stringify(oldV8State), forma_plan_cache_v3: JSON.stringify(v9PlanCache) });
+rV9.sandbox.__formaGymDebug.applyPlanToState({ force: true });
+const v9st = rV9.sandbox.__formaGymDebug.getState();
+assert.equal(v9st.appliedPlanVersions.torso_a, 'v9.0', 'Debe registrar la versión v9.0 aplicada');
+assert.equal(v9st.days.torso_a.some((e) => e.catId === 'vuelo_posterior_polea'), true, 'Vuelo Posterior debe mapear a su catálogo');
+assert.equal(v9st.days.torso_a.some((e) => e.catId === 'jalon_cara'), true, 'Jalón a la Cara debe mapear a su catálogo');
+const v9Press = v9st.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+assert.equal(v9Press.weight, 20, 'El peso del usuario debe sobrevivir al cambio de versión');
+assert.equal(v9Press.userWeight, true);
+assert.equal(v9st.days.torso_a.some((e) => e.catId === '__custom__' && e.name === 'Mi ejercicio'), true, 'El ejercicio personalizado debe sobrevivir');
+assert.equal(v9st.days.torso_a.some((e) => e.catId === 'sillon_cuads'), true, 'El extra agregado desde catálogo (no oficial) debe sobrevivir con guard');
+assert.equal(v9st.days.torso_b.some((e) => e.catId === 'silla_romana' && e.manual === true), true, 'El extra manual del catálogo debe sobrevivir');
+assert.equal(v9st.days.torso_b.some((e) => e.catId === 'dominadas'), false, 'Los ejercicios oficiales viejos deben salir al cambiar a v9');
+assert.equal(v9st.days.torso_b.some((e) => e.catId === 'crunch_inverso'), true);
+assert.ok(!v9st.planMigrationOfficial || !v9st.planMigrationOfficial.torso_a, 'El guard de migración debe consumirse por día');
+assert.equal(v9st.days.pierna_b.some((e) => e.catId === 'prensa_45'), false, 'La Prensa oficial vieja de pierna_b no debe quedar como extra');
+assert.equal(v9st.days.pierna_a.some((e) => e.catId === 'gemelos_prensa'), true, 'Gemelos en Prensa no debe confundirse con Prensa 45');
+assert.equal(v9st.days.pierna_a.some((e) => e.catId === 'prensa_45'), false);
+const v9Triceps = v9st.days.pierna_b.find((e) => e.catId === 'triceps_polea_alta');
+assert.ok(v9Triceps && v9Triceps.variant.includes('Barra Plana'), 'Tríceps Barra Plana debe usar la variante de barra plana');
+assert.equal(v9st.days.pierna_b.some((e) => e.catId === 'pullover_polea'), true);
+const v9Inv = v9st.days.pierna_b.find((e) => e.catId === 'curl_invertido');
+assert.ok(v9Inv, 'Curl Invertido debe tener su propio catálogo, no Curl Barra W');
+assert.ok(v9Inv.variant.includes('Polea Baja'), 'Curl Invertido con Polea en el nombre usa la variante de polea');
+
+// --- Run 18: DAYS_TEMPLATE v9 alineado al plan oficial (series, reps, peso, RIR) ---
+const rTpl = makeHarness();
+const tplSt = rTpl.sandbox.__formaGymDebug.getState();
+const tplPA = tplSt.days.pierna_a;
+const tplPrensa = tplPA.find((e) => e.catId === 'prensa_45');
+assert.equal(tplPrensa.sets.length, 3, 'Prensa v9: 3 series');
+assert.equal(tplPrensa.sets[0].reps, 10, 'Prensa v9: 10 reps');
+assert.equal(tplPrensa.weight, 80, 'Prensa v9: 80 kg');
+const tplPuente = tplPA.find((e) => e.catId === 'puente_gluteos');
+assert.equal(tplPuente.sets.length, 3, 'Puente v9: 3 series');
+assert.equal(tplPuente.sets[0].reps, 12, 'Puente v9: 12 reps');
+assert.equal(tplPuente.weight, 25, 'Puente v9: 25 kg');
+const tplStep = tplPA.find((e) => e.catId === 'step_down');
+assert.equal(tplStep.sets.length, 2, 'Step Down v9: 2 series');
+assert.equal(tplStep.sets[0].reps, 15, 'Step Down v9: 15 reps');
+assert.equal(tplStep.weight, 0);
+const tplTob = tplPA.find((e) => e.catId === 'elev_pierna_tobillera');
+assert.equal(tplTob.sets.length, 3, 'Tobillera v9: 3 series');
+assert.equal(tplTob.sets[0].reps, 11, 'Tobillera v9: 11 reps');
+assert.equal(tplTob.weight, 3);
+const tplJB = tplSt.days.torso_b.find((e) => e.catId === 'jalon_pecho');
+assert.equal(tplJB.sets.length, 4, 'Jalón Torso B v9: 4 series');
+assert.equal(tplJB.sets[0].reps, 10, 'Jalón Torso B v9: 10 reps');
+assert.equal(tplJB.weight, 66);
+const tplEB = tplSt.days.torso_b.find((e) => e.catId === 'elev_laterales_polea');
+assert.equal(tplEB.sets.length, 3, 'Elev. laterales Torso B v9: 3 series');
+assert.equal(tplEB.sets[0].reps, 10);
+assert.equal(tplEB.weight, 15);
+assert.equal(tplEB.rir, '2');
+const tplJA = tplSt.days.torso_a.find((e) => e.catId === 'jalon_pecho');
+assert.equal(tplJA.sets.length, 3, 'Jalón Torso A v9: 3 series');
+assert.equal(tplJA.sets[0].reps, 11);
+const tplEL = tplSt.days.torso_a.find((e) => e.catId === 'elev_laterales_polea');
+assert.equal(tplEL.sets.length, 4);
+assert.equal(tplEL.sets[0].reps, 10);
+assert.equal(tplEL.weight, 10);
+const tplCA = tplSt.days.torso_a.find((e) => e.catId === 'crunch_maquina');
+assert.equal(tplCA.sets.length, 4);
+assert.equal(tplCA.sets[0].reps, 10);
+assert.equal(tplCA.weight, 52);
+const tplTri = tplSt.days.pierna_b.find((e) => e.catId === 'triceps_polea_alta');
+assert.ok(tplTri.variant.includes('Barra Plana'), 'Tríceps V-Shape: variante Barra Plana');
+assert.equal(tplTri.sets.length, 3, 'Tríceps barra plana v9: 3 series');
+assert.equal(tplTri.sets[0].reps, 10);
+assert.equal(tplTri.weight, 40);
+assert.equal(tplTri.rir, '1');
+const tplHead = tplSt.days.pierna_b.find((e) => e.catId === 'triceps_sobre_cabeza');
+assert.equal(tplHead.sets.length, 3, 'Tríceps sobre cabeza v9: 3 series');
+assert.equal(tplHead.sets[0].reps, 12);
+assert.equal(tplHead.weight, 15);
+const tplEV = tplSt.days.pierna_b.find((e) => e.catId === 'elev_laterales_polea');
+assert.equal(tplEV.sets.length, 4, 'Elev. laterales V-Shape v9: 4 series');
+assert.equal(tplEV.sets[0].reps, 10);
+assert.equal(tplEV.weight, 10, 'Elev. laterales V-Shape: peso 10 kg del plan, no 15');
+const tplCV = tplSt.days.pierna_b.find((e) => e.catId === 'crunch_maquina');
+assert.equal(tplCV.sets.length, 3, 'Crunch V-Shape v9: 3 series');
+assert.equal(tplCV.sets[0].reps, 12);
+assert.equal(tplCV.weight, 52);
+const tplDead = tplSt.days.pierna_b.find((e) => e.catId === 'deadbug');
+assert.equal(tplDead.sets.length, 2, 'Deadbug v9: 2 series');
+assert.equal(tplDead.sets[0].reps, 12);
 """
         runner_fd, runner_path = tempfile.mkstemp(suffix="-gym-runtime.js", text=True)
         try:
@@ -1795,6 +1927,83 @@ const mainScript = scripts[scripts.length - 1];
             cwd=str(REPO_ROOT),
         )
         self.assertEqual(runtime.returncode, 0, f"Fallo el runtime mock del puente Sheet:\n{runtime.stderr}\n{runtime.stdout}")
+
+    def test_migrate_v9_parser_rules(self) -> None:
+        import importlib.util
+
+        script = REPO_ROOT / "scripts" / "migrate_v9.py"
+        self.assertTrue(script.is_file(), "Falta scripts/migrate_v9.py")
+        spec = importlib.util.spec_from_file_location("migrate_v9_test", script)
+        self.assertIsNotNone(spec)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        self.assertEqual(mod.day_key_for_label("LUNES — TORSO A + ABDOMEN 1"), "torso_a")
+        self.assertEqual(mod.day_key_for_label("MARTES — PIERNA ÚNICA CORREDOR"), "pierna_a")
+        self.assertEqual(mod.day_key_for_label("JUEVES — TORSO B + ABDOMEN 2"), "torso_b")
+        self.assertEqual(mod.day_key_for_label("VIERNES/SÁBADO — ESPECIALIZACIÓN V-SHAPE"), "pierna_b")
+
+        self.assertEqual(mod.parse_reps("3 x 10 reps (5 s)"), (10, 10))
+        self.assertEqual(mod.parse_reps("4 x 10-12 parejo (RIR 1-2)"), (10, 12))
+        self.assertEqual(mod.parse_reps("3 x 15 parejo / lado (RIR 1)"), (15, 15))
+        self.assertEqual(mod.parse_reps("2 x 15 / pierna (Control)"), (15, 15))
+        self.assertEqual(mod.parse_reps("4 x 12-15 controladas (RIR 1-2)"), (12, 15))
+
+        self.assertEqual(mod.parse_weight("Peso corporal"), (None, "bodyweight"))
+        self.assertEqual(mod.parse_weight("22,5 kg c/u"), (22.5, "dumbbell"))
+        self.assertEqual(mod.parse_weight("10-15 kg"), (10.0, None))
+        self.assertEqual(mod.parse_weight("38-45 kg"), (38.0, None))
+        self.assertEqual(mod.parse_weight("10 kg/lado"), (10.0, "per_side"))
+        self.assertEqual(mod.parse_weight("45 kg en discos"), (45.0, "plate"))
+        self.assertEqual(mod.parse_weight("Tobillera Verde (#3)"), (3.0, "ankle"))
+        self.assertEqual(mod.parse_weight("Carga progresiva"), (None, None))
+
+        # Separador de miles es-AR: "2.316 kcal" es 2316, no 2.316
+        self.assertEqual(mod.parse_number_es("2.316 kcal"), 2316.0)
+        self.assertEqual(mod.parse_number_es("2860 kcal"), 2860.0)
+        self.assertEqual(mod.parse_number_es("-544 kcal"), -544.0)
+        self.assertEqual(mod.parse_number_es("156,4 g"), 156.4)
+        self.assertEqual(mod.parse_number_es("70,70 kg"), 70.7)
+
+        alim_rows = [
+            ["Presupuesto Calórico y Macros", "", "", "Horario", "Bloque de Comida", "Alimentos", "Regla", "Kcal", "Proteína g", "Carbos g", "Grasas g"],
+            ["TDEE", "2860 kcal"],
+            ["Objetivo", "2.316 kcal"],
+            ["Déficit", "-544 kcal"],
+            ["Proteína", "156,4 g"],
+            ["Grasas", "~64-67 g"],
+            ["Carbohidratos", "288 g"],
+            ["Fibra", "36 g"],
+            ["", "", "", "09:30 hs", "Desayuno", "Pan 50g", "Regla", "450", "33", "42", "16"],
+        ]
+        pes_rows = [
+            ["Estatura:", "1,75 m", "Fecha de Inicio Oficial:", "21/09/2026 (v8.0 desde 22/11/2026) / v9.0 V-Shape desde 17/12/2026"],
+            ["Objetivo Fase 1 / Hito 1 (15% GC):", "~69,90 - 70,70 kg | Cintura: ~81,2 - 83,5 cm"],
+        ]
+        consts, summary = mod.build_constants(alim_rows, pes_rows)
+        self.assertEqual(consts["base_kcal"], 2316.0)
+        self.assertEqual(consts["tdee_kcal"], 2860.0)
+        self.assertEqual(consts["deficit_kcal"], -544.0)
+        self.assertEqual(consts["prot_g"], 156.4)
+        self.assertEqual(consts["meal_schedule"][0]["kcal"], "450")
+        self.assertEqual(summary["v9_since"], "2026-12-17")
+        const_errors = [e for e in mod.validate_parsed([], summary, consts) if "constants" in e]
+        self.assertEqual(const_errors, [])
+
+        sample_rows = [
+            ["Día/Bloque", "Orden", "Ejercicio", "Series x Reps (RIR)", "Carga/Peso Objetivo", "Notas Técnicas"],
+            ["VIERNES/SÁBADO — ESPECIALIZACIÓN V-SHAPE", "1", "Curl Bíceps Barra W Parado", "3 x 9-10 parejo (RIR 1)", "5 kg/lado", "Puesto #1"],
+            ["MARTES — PIERNA ÚNICA CORREDOR", "7", "Gemelos en Prensa Sentado", "2 x 12-15 parejo (RIR 1-2)", "Carga progresiva", "Pausa 2 s abajo"],
+        ]
+        parsed = mod.parse_rutina_v9(sample_rows)
+        self.assertEqual(len(parsed), 2)
+        self.assertEqual(parsed[0]["day_key"], "pierna_b")
+        self.assertEqual(parsed[0]["target_reps_min"], 9)
+        self.assertEqual(parsed[0]["target_reps_max"], 10)
+        self.assertEqual(parsed[0]["target_weight_kg"], 5.0)
+        self.assertEqual(parsed[0]["weight_mode"], "per_side")
+        self.assertEqual(parsed[1]["day_key"], "pierna_a")
+        self.assertIsNone(parsed[1]["target_weight_kg"])
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ Esquema versionado: `supabase/schema.sql`. Spec: `specs/2026-12-05-forma-v3-supa
 
 ## Puente Google Sheet v8.0 → Supabase
 
-- `scripts/forma_sheet_bridge.gs`: Apps Script pegado al Sheet v8.0. Lee `Pesajes` y `Auditorías`, escribe `body_logs`, `weekly_reviews` y `review_changes`; además escribe `Forma Sesiones` y `Forma Estado` para que Gemini audite con datos reales.
+- `scripts/forma_sheet_bridge.gs`: Apps Script pegado al Sheet (hoy renombrado Sistema Maestro v9.0). Lee `Pesajes` y `Auditorías`, escribe `body_logs`, `weekly_reviews` y `review_changes`; además escribe `Forma Sesiones` y `Forma Estado` para que Gemini audite con datos reales. **No lee la pestaña Rutina ni Alimentación hacia Supabase**: los cambios de plan se migran con `scripts/migrate_v9.py`.
 - El puente usa la secret key (`service_role`): salta RLS, pero necesita grants de tabla. `schema.sql` incluye los `GRANT SELECT, INSERT, UPDATE` para `service_role` en las tablas que usa el puente. Si aparece `42501 permission denied`, faltan esos grants.
 - Setup paso a paso: `docs/SHEET_BRIDGE.md`.
 - Corre en Google cada 10 minutos; no depende de la PC ni consume tokens de IA.
@@ -46,7 +46,8 @@ Esquema versionado: `supabase/schema.sql`. Spec: `specs/2026-12-05-forma-v3-supa
 | `setup_venv.ps1` | crea `scripts\.venv` con `psycopg` (una sola vez) |
 | `check_supabase.py` | chequeo de conexión (no imprime secretos) |
 | `migrate_supabase.py --schema-only` | aplica DDL + RLS + bucket |
-| `migrate_supabase.py --apply` | siembra v8.0 (plan, rutina, pesajes) + compuerta 1:1 |
+| `migrate_supabase.py --apply` | siembra v8.0 (plan, rutina, pesajes) + compuerta 1:1 (histórico) |
+| `migrate_v9.py --apply` | migra el plan activo a v9.0 Split 3+1 V-Shape (39 ejercicios, 4 días) + verificación exacta contra el dump v9 |
 | `migrate_supabase.py --verify` | solo compuerta 1:1 contra la DB |
 | `forma_write.py` | puente Muse: `peso`/`cintura`/`pasos`/`foto`/`ver` (stdlib, corre con `python` del sistema) |
 | `weekly_review.py pull --since <ISO>` | vuelca sesiones/sets/body de la semana (para análisis) |

@@ -1,6 +1,6 @@
-# Puente Google Sheet v8.0 ↔ Supabase (Apps Script)
+# Puente Google Sheet ↔ Supabase (Apps Script)
 
-Este puente hace que lo que Gemini escribe en el **Sistema Maestro v8.0** llegue a Forma, y que Gemini vea tus sesiones reales para auditar. No llama a ninguna IA ni gasta tokens: solo copia datos.
+Este puente hace que lo que Gemini escribe en el **Sistema Maestro** (hoy v9.0) llegue a Forma, y que Gemini vea tus sesiones reales para auditar. No llama a ninguna IA ni gasta tokens: solo copia datos. **No migra cambios de plan/rutina**: la pestaña `Rutina Gym, Postura y Cardio` no se lee hacia Supabase (para un cambio de versión se usa `scripts/migrate_v9.py` o el script equivalente).
 
 ## Qué lee y qué escribe
 
@@ -16,7 +16,7 @@ Las pestañas `Forma Sesiones`, `Forma Estado` y `Forma Log` son de solo lectura
 
 ## Instalación (una sola vez)
 
-1. Abrí el Sheet **Sistema Maestro v8.0**.
+1. Abrí el Sheet **Sistema Maestro v9.0**.
 2. **Extensiones → Apps Script**.
 3. Borrá el contenido de `Code.gs` y pegá `scripts/forma_sheet_bridge.gs`.
 4. En el engranaje **Configuración del proyecto**, marcá “Mostrar el archivo de manifiesto `appsscript.json`” y reemplazá su contenido por `scripts/forma_sheet_bridge.appsscript.json`.
@@ -46,9 +46,9 @@ Encabezados (los crea el puente):
 - **Fecha:** `yyyy-mm-dd`.
 - **Semana:** texto, ej. `Semana 12`.
 - **Análisis:** el texto de la auditoría; alcanza con escribirlo en la primera fila del bloque.
-- **Día:** `Torso A`, `Pierna A`, `Torso B`, `Pierna B` (o `torso_a`, etc.).
+- **Día:** `torso_a`, `pierna_a`, `torso_b`, `pierna_b` (o los nombres `Torso A`, `Pierna A`, `Torso B`, `Pierna B`; los días v9 son Lunes Torso A + Abdomen 1, Martes Pierna Única Corredor, Jueves Torso B + Abdomen 2, Viernes/Sábado Especialización V-Shape).
 - **Ejercicio:** el nombre exacto que figura en `Forma Estado`.
-- **Campo:** `peso`, `series`, `reps_min`, `reps_max` o `notas`.
+- **Campo:** solo `peso`, `series`, `reps_min`, `reps_max` o `notas`. Cualquier otro campo (`reps`, `orden`, `agregar_ejercicio`, `reemplazar_ejercicio`, `eliminar_ejercicio`) se ignora: los cambios de estructura van por migración de versión, no por `Auditorías`.
 - **Desde / Hasta:** valores; para peso `40`, para series `4`, para reps `5`/`12`.
 - **Motivo:** por qué Gemini lo propone.
 
@@ -56,11 +56,11 @@ Para una auditoría sin cambios, dejá `Fecha`, `Semana` y `Análisis` y nada m�
 
 ### Pedido sugerido para Gemini
 
-> “Leé las pestañas **Forma Sesiones** y **Forma Estado** del Sheet Sistema Maestro v8.0. Auditá mis últimos entrenamientos y escribí el análisis y los cambios propuestos en la pestaña **Auditorías**, con las columnas Fecha, Semana, Análisis, Día, Ejercicio, Campo, Desde, Hasta y Motivo. Campo puede ser peso, series, reps_min, reps_max o notas. No cambies las otras pestañas.”
+> “Leé las pestañas **Forma Sesiones** y **Forma Estado** del Sheet Sistema Maestro v9.0. Auditá mis últimos entrenamientos y escribí el análisis y los cambios propuestos en la pestaña **Auditorías**, con las columnas Fecha, Semana, Análisis, Día, Ejercicio, Campo, Desde, Hasta y Motivo. Campo puede ser peso, series, reps_min, reps_max o notas. No cambies las otras pestañas.”
 
 ## Seguridad
 
-- El Sheet v8.0 debe quedar **privado** (sin “cualquiera con el enlace”). Gemini entra con la cuenta de Lucas.
+- El Sheet debe quedar **privado** (sin “cualquiera con el enlace”). Gemini entra con la cuenta de Lucas.
 - La `supabase_secret` vive en **Propiedades del script**, no en la hoja.
 - El script no expone endpoints públicos ni usa tokens de IA.
 - El trigger corre en Google; no depende de que la PC esté prendida.

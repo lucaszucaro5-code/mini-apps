@@ -12,7 +12,7 @@ Static HTML/CSS/JS modular PWA (GitHub Pages, 100% offline-first vía Service Wo
 
 ## Users
 
-- **Usuario principal:** Lucas (Argentina — `GMT-3`), en ejecución diaria de su plan propio de recomposición corporal (**Protocolo Sistema Maestro v8.0 vigente**), con objetivos de peso, cintura y grasa definidos en su plan privado.
+- **Usuario principal:** Lucas (Argentina — `GMT-3`), en ejecución diaria de su plan propio de recomposición corporal (**Protocolo Sistema Maestro v9.0 vigente (Split 3+1 V-Shape)**), con objetivos de peso, cintura y grasa definidos en su plan privado.
 - **Contexto de uso:** Smartphone iPhone (iOS Safari instalado en pantalla de inicio como PWA standalone), en cocina (balanza en mano pesando alimentos crudos/cocidos), gimnasio (SportClub con conectividad variable), calle/cinta/bici y escritorio.
 
 ## Product Purpose
@@ -25,7 +25,7 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 
 ## Operating Context
 
-- **Plan activo subyacente:** `Sistema Maestro v8.0` (Ancla Semana 1: `2026-09-21` · Presupuesto diario: `2.316 kcal | 156,4 g P | 288 g C | ~65 g G | 36 g Fibra`).
+- **Plan activo subyacente:** `Sistema Maestro v9.0` (desde `2026-12-17` · Ancla Semana 1: `2026-09-21` · Presupuesto diario: `2.316 kcal | 156,4 g P | 288 g C | ~65 g G | 36 g Fibra`).
 - **Offline-first obligatorio:** Toda carga, cálculo, cronómetro, lectura histórica y edición funciona con internet apagado; internet solo se utiliza para sincronizar con Forma Cloud (Supabase) o buscar actualizaciones de la app.
 - **Respaldo blindado:** Bitácora local en `localStorage` compatible con las claves existentes (`sm_neat_v7_2_logs`, `sm_neat_v7_1_state`, `sm_gym_*`), cola de sincronización pendiente hacia Forma Cloud (`body_logs`, `sessions`) y exportación directa a CSV/JSON compatible con Google Sheets / Excel.
 
@@ -42,16 +42,16 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 ## Brand Commitments
 
 - **Nombre visible de la app:** `Forma by Luxx` (`Forma` = verse en forma; `Luxx` = apodo/marca personal de Lucas).
-- **Motor / Plan subyacente:** Referenciado discretamente como `Plan activo: Sistema Maestro v8.0`, separando claramente el nombre de la aplicación del protocolo nutricional/deportivo.
+- **Motor / Plan subyacente:** Referenciado discretamente como `Plan activo: Sistema Maestro v9.0`, separando claramente el nombre de la aplicación del protocolo nutricional/deportivo.
 - **Identidad visual:** Estética nativa Apple iOS / HIG, sobria, tipografía SF Pro con números tabulares, contraste limpio en modo claro y oscuro, cero estética genérica de plantilla IA.
 
 ## Evidence on Hand
 
-- Planilla fuente `Sistema Maestro v8.0` (histórico: `v7.1`), con historial real de pesajes y medidas desde `2026-09-21`.
+- Planilla fuente `Sistema Maestro v9.0` (histórico: `v8.0`, `v7.1`), con historial real de pesajes y medidas desde `2026-09-21`.
   - `Alimentación y Equivalencias`: Presupuesto congelado `2.316 kcal`, bloques horarios y matriz de equivalencias isocalóricas.
-  - `Rutina Gym, Postura y Cardio`: Protocolo Torso/Pierna A-B (v8.0).
+  - `Rutina Gym, Postura y Cardio`: Split 3+1 V-Shape (v9.0): Lunes Torso A + Abdomen 1 · Martes Pierna Única Corredor · Jueves Torso B + Abdomen 2 · Viernes/Sábado Especialización V-Shape.
 - Puente histórico Google Apps Script archivado en `C:\dev\apps\mini-apps\docs\archive\apps_script_sync.gs` (en desuso; reemplazado por Supabase).
-- Módulos existentes `C:\dev\apps\mini-apps\neat\` (v7.2) y `C:\dev\apps\mini-apps\gym\` (migrado a v8.0).
+- Módulos existentes `C:\dev\apps\mini-apps\neat\` (v7.2) y `C:\dev\apps\mini-apps\gym\` (migrado a v9.0).
 
 ## Product Principles
 
