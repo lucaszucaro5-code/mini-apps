@@ -8,7 +8,7 @@ Fecha: 2026-12-17 · Talla L (migración de datos + sync + UI) · Aprobado por L
 - La app pasa a mostrar el plan vigente **Sistema Maestro v9.0** en lugar de v8.0: en Ajustes/Acerca y en el encabezado de Gym aparece `v9.0`.
 - Gym queda con los 4 días del split **3+1 V-Shape**:
   - **Torso A · Lunes**: Torso A + Abdomen 1 (12 ejercicios; suma Vuelo Posterior Unilateral, Jalón a la Cara y Crunch en Máquina; Curl de bíceps pasa a Polea Baja).
-  - **Corredor · Martes**: Pierna Única Corredor (8 ejercicios; sin Sillón de Cuádriceps ni Hiperextensiones; suma Puente de Glúteos, Elevaciones de Pierna con Tobillera, Sóleo y Gemelos en Prensa; Prensa a 3 series).
+  - **Pierna Completa · Martes**: Pierna Única Corredor en la planilla v9 (8 ejercicios; sin Sillón de Cuádriceps ni Hiperextensiones; suma Puente de Glúteos, Elevaciones de Pierna con Tobillera, Sóleo y Gemelos en Prensa; Prensa a 3 series). En la app la pestaña y el título se muestran como **Pierna Completa**.
   - **Torso B · Jueves**: Torso B + Abdomen 2 (9 ejercicios; sin Dominadas, sin brazos; suma Jalón al Pecho 4×10-12, Vuelo Posterior, Jalón a la Cara y Crunch Inverso).
   - **V-Shape · Viernes/Sábado**: Especialización V-Shape (10 ejercicios; Curl Barra W, Tríceps Barra Plana, Elevaciones Laterales, Pullover, Curl Martillo, Tríceps Sobre Cabeza, Curl Invertido, Crunch en Polea/Máquina y Deadbug).
 - Los ejercicios nuevos tienen su propia ficha (rangos de reps, carga inicial, notas y técnica) para que la app no los confunda ni los mezcle con otros.

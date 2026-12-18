@@ -49,7 +49,7 @@ A diferencia de apps genéricas de fitness o contadores de calorías pensados pa
 
 - Planilla fuente `Sistema Maestro v9.0` (histórico: `v8.0`, `v7.1`), con historial real de pesajes y medidas desde `2026-09-21`.
   - `Alimentación y Equivalencias`: Presupuesto congelado `2.316 kcal`, bloques horarios y matriz de equivalencias isocalóricas.
-  - `Rutina Gym, Postura y Cardio`: Split 3+1 V-Shape (v9.0): Lunes Torso A + Abdomen 1 · Martes Pierna Única Corredor · Jueves Torso B + Abdomen 2 · Viernes/Sábado Especialización V-Shape.
+  - `Rutina Gym, Postura y Cardio`: Split 3+1 V-Shape (v9.0): Lunes Torso A + Abdomen 1 · Martes Pierna Completa (planilla: Pierna Única Corredor) · Jueves Torso B + Abdomen 2 · Viernes/Sábado Especialización V-Shape.
 - Puente histórico Google Apps Script archivado en `C:\dev\apps\mini-apps\docs\archive\apps_script_sync.gs` (en desuso; reemplazado por Supabase).
 - Módulos existentes `C:\dev\apps\mini-apps\neat\` (v7.2) y `C:\dev\apps\mini-apps\gym\` (migrado a v9.0).
 

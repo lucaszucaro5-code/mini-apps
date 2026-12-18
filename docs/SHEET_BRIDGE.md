@@ -46,7 +46,7 @@ Encabezados (los crea el puente):
 - **Fecha:** `yyyy-mm-dd`.
 - **Semana:** texto, ej. `Semana 12`.
 - **Análisis:** el texto de la auditoría; alcanza con escribirlo en la primera fila del bloque.
-- **Día:** `torso_a`, `pierna_a`, `torso_b`, `pierna_b` (o los nombres `Torso A`, `Pierna A`, `Torso B`, `Pierna B`; los días v9 son Lunes Torso A + Abdomen 1, Martes Pierna Única Corredor, Jueves Torso B + Abdomen 2, Viernes/Sábado Especialización V-Shape).
+- **Día:** `torso_a`, `pierna_a`, `torso_b`, `pierna_b` (o los nombres `Torso A`, `Pierna A`, `Torso B`, `Pierna B`; los días v9 son Lunes Torso A + Abdomen 1, Martes Pierna Completa (planilla: Pierna Única Corredor), Jueves Torso B + Abdomen 2, Viernes/Sábado Especialización V-Shape).
 - **Ejercicio:** el nombre exacto que figura en `Forma Estado`.
 - **Campo:** solo `peso`, `series`, `reps_min`, `reps_max` o `notas`. Cualquier otro campo (`reps`, `orden`, `agregar_ejercicio`, `reemplazar_ejercicio`, `eliminar_ejercicio`) se ignora: los cambios de estructura van por migración de versión, no por `Auditorías`.
 - **Desde / Hasta:** valores; para peso `40`, para series `4`, para reps `5`/`12`.

@@ -800,8 +800,8 @@ const torsoATab = dayTabs.find((t) => t.dataset.day === 'torso_a');
 assert.ok(piernaATab && histTab && torsoATab);
 
 piernaATab.click();
-assert.equal(r1.doc.getElementById('day-title').textContent, 'Martes — Pierna Única Corredor');
-assert.equal(r1.doc.getElementById('ex-list').children.length, 8, 'Pierna Única Corredor v9 debe renderizar 8 ejercicios');
+assert.equal(r1.doc.getElementById('day-title').textContent, 'Martes — Pierna Completa');
+assert.equal(r1.doc.getElementById('ex-list').children.length, 8, 'Pierna Completa v9 debe renderizar 8 ejercicios');
 
 // Clicking history twice must NOT duplicate empty-state
 histTab.click();
@@ -1558,6 +1558,12 @@ assert.equal(tplDead.sets[0].reps, 12);
             except OSError:
                 pass
         self.assertEqual(proc.returncode, 0, f"Fallo en runtime de Gym:\n{proc.stderr}")
+        gym_src = gym_html_path.read_text(encoding="utf-8")
+        self.assertRegex(
+            gym_src,
+            r'data-day="pierna_a"[\s\S]{0,160}?Pierna Completa',
+            "La pestaña de pierna debe llamarse Pierna Completa",
+        )
 
     def test_gym_inputs_weights_and_no_sync_overwrite_loop(self) -> None:
         app_js = (REPO_ROOT / "app.js").read_text(encoding="utf-8")

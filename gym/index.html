@@ -426,6 +426,10 @@
       text-overflow: ellipsis;
       max-width: 100%;
     }
+    .day-tab-title--wrap {
+      white-space: normal;
+      line-height: 1.05;
+    }
     .day-tab-sub {
       font-size: 11px;
       opacity: 0.85;
@@ -1647,7 +1651,7 @@
         <span class="day-tab-sub">Lunes</span>
       </button>
       <button class="day-tab" data-day="pierna_a" type="button">
-        <span class="day-tab-title">Corredor</span>
+        <span class="day-tab-title day-tab-title--wrap">Pierna Completa</span>
         <span class="day-tab-sub">Martes</span>
       </button>
       <button class="day-tab" data-day="torso_b" type="button">
@@ -2683,7 +2687,7 @@
         },
         pierna_a: {
           id: 'pierna_a',
-          title: 'Martes — Pierna Única Corredor',
+          title: 'Martes — Pierna Completa',
           subtitle: 'Sistema Maestro · Cadena posterior, estabilidad y sóleo para correr',
           exercises: [
             { order: '0', catId: 'chin_tuck' },
@@ -4123,7 +4127,7 @@
           const prevRow = document.createElement('div');
           prevRow.className = 'ghost-prev';
           const prevSpan = document.createElement('span');
-          const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
+          const DAY_SHORT_LABELS = { torso_a: 'Torso A', pierna_a: 'Pierna Completa', torso_b: 'Torso B', pierna_b: 'V-Shape' };
           const dayLabel = DAY_SHORT_LABELS[exactGhost.session.dayId] || exactGhost.session.dayTitle || '';
           const rirSuffix = exactGhost.ex.rir ? ` · RIR ${exactGhost.ex.rir}` : '';
           prevSpan.innerHTML = `👻 <strong>Último registro:</strong> ${exactGhost.session.dateLabel}${dayLabel ? ` (${dayLabel})` : ''} — ${formatRepsSummary(exactGhost.ex.sets)} @ ${formatWeightSummary(exactGhost.ex)}${rirSuffix}`;
@@ -5385,7 +5389,7 @@
           return;
         }
 
-        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
+        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Completa', torso_b: 'Torso B', pierna_b: 'V-Shape' };
         geminiAudits.forEach((review) => {
           const card = document.createElement('div');
           card.className = 'gemini-audit-card';
@@ -5682,7 +5686,7 @@
             const normalized = normalizeImportKey(value);
             const sessionText = normalizeTxt(value);
             if (sessionText.includes('torso a') || sessionText.includes('torso_a')) out.session = 'torso_a';
-            else if (sessionText.includes('pierna a') || sessionText.includes('pierna_a') || sessionText.includes('pierna unica') || sessionText.includes('corredor')) out.session = 'pierna_a';
+            else if (sessionText.includes('pierna a') || sessionText.includes('pierna_a') || sessionText.includes('pierna unica') || sessionText.includes('corredor') || sessionText.includes('pierna completa')) out.session = 'pierna_a';
             else if (sessionText.includes('torso b') || sessionText.includes('torso_b')) out.session = 'torso_b';
             else if (sessionText.includes('pierna b') || sessionText.includes('pierna_b') || sessionText.includes('v-shape') || sessionText.includes('v shape') || sessionText.includes('especializacion')) out.session = 'pierna_b';
             else out.session = dayMap[normalized] || (DAYS_TEMPLATE[normalized] ? normalized : null);
@@ -6565,7 +6569,7 @@
         if (!active.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
         box.style.display = 'block';
         box.innerHTML = '';
-        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Única', torso_b: 'Torso B', pierna_b: 'V-Shape' };
+        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Completa', torso_b: 'Torso B', pierna_b: 'V-Shape' };
         active.forEach((review) => {
           const card = document.createElement('div');
           card.className = 'review-card';
