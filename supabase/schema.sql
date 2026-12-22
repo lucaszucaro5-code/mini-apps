@@ -254,6 +254,12 @@ grant select, insert, update on table
   public.weekly_reviews,
   public.review_changes
 to service_role;
+-- Lectura de solo lectura para Muse (forma_read.py: plan activo, NEAT y extras de comidas)
+grant select on table
+  public.plan_versions,
+  public.neat_logs,
+  public.meal_extras
+to service_role;
 
 -- ============================================================
 -- STORAGE — bucket privado de fotos de progreso (por carpeta de usuario)
