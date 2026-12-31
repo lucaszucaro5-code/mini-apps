@@ -3092,6 +3092,7 @@
           auditReturnDay: 'torso_a',
           auditScope: 'week',
           catalogRev: 3,
+          staleNotesCleanedV47: true,
           exportOnlyDone: false,
           weekOverride: null,
           appliedPlanSig: {},
@@ -3203,6 +3204,7 @@
           return {
             ...def,
             ...parsed,
+            staleNotesCleanedV47: parsed.staleNotesCleanedV47 === true,
             appliedPlanSig: { ...(parsed.appliedPlanSig || {}) },
             appliedPlanVersions: { ...(def.appliedPlanVersions || {}), ...(parsed.appliedPlanVersions || {}) },
             days: { ...def.days, ...(parsed.days || {}) },
@@ -3790,6 +3792,33 @@
           }
         }
 
+        if (changed) saveState({ silent: true });
+        return changed;
+      }
+
+      function cleanupStaleSessionNotesOnce() {
+        if (!state || state.staleNotesCleanedV47 || !state.days) return false;
+        if (state.workoutTimer && (state.workoutTimer.status === 'running' || state.workoutTimer.running)) return false;
+        let pending = false;
+        let changed = false;
+        Object.keys(state.days).forEach((dk) => {
+          const list = state.days[dk] || [];
+          const hasDone = list.some((e) => (e.sets || []).some((s) => s.done || s.doneL || s.doneR));
+          if (hasDone) {
+            pending = true;
+            return;
+          }
+          list.forEach((ex) => {
+            if (ex && ex.notes && String(ex.notes).trim()) {
+              ex.notes = '';
+              changed = true;
+            }
+          });
+        });
+        if (!pending) {
+          state.staleNotesCleanedV47 = true;
+          changed = true;
+        }
         if (changed) saveState({ silent: true });
         return changed;
       }
@@ -5132,6 +5161,7 @@
         stopRestTimer();
         saveState();
         applyCatalogRev();
+        cleanupStaleSessionNotesOnce();
         renderWorkoutClock();
         renderActiveView(true);
         showToast('💾 Sesión guardada en Historial');
@@ -7213,6 +7243,7 @@
       // ============================================================
       function init() {
         applyCatalogRev();
+        cleanupStaleSessionNotesOnce();
         ['torso_a', 'pierna_a', 'torso_b', 'pierna_b'].forEach((dk) => applyPendingWorkingWeights(dk));
         updateSyncStatusUI();
         updateHistoryCount();
@@ -7248,6 +7279,8 @@
         }
         if ((!state.workoutTimer || state.workoutTimer.status !== 'running') && !dayHasUserEdits(state.days && state.days[state.activeDay])) {
           state = loadState(history);
+          applyCatalogRev();
+          cleanupStaleSessionNotesOnce();
           crossDayLoadSync();
           renderWorkoutClock();
         }
@@ -7271,7 +7304,8 @@
         getExerciseUsedWeight,
         computeNextTarget,
         applyPendingWorkingWeights,
-        applyCatalogRev
+        applyCatalogRev,
+        cleanupStaleSessionNotesOnce
       };
 
       init();

@@ -1190,7 +1190,7 @@ const b4Puente = {
   order: '2', weight: 25, weightMode: 'per_side', userWeight: false, notes: '',
   sets: [{ reps: 10, weight: 25, done: false, doneL: false, doneR: false }]
 };
-const b4State = { activeDay: 'torso_a', catalogRev: 0, days: { pierna_b: [b4Hip, b4Puente] } };
+const b4State = { activeDay: 'torso_a', catalogRev: 0, staleNotesCleanedV47: true, days: { pierna_b: [b4Hip, b4Puente] } };
 const b4 = makeHarness({ sm_gym_state_v1: JSON.stringify(b4State) });
 const b4List = b4.sandbox.__formaGymDebug.getState().days.pierna_b;
 assert.equal(b4List.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'El Hip Thrust huérfano debe salir');
@@ -1227,7 +1227,7 @@ const b4cPlan = {
   }
 };
 const b4c = makeHarness({
-  sm_gym_state_v1: JSON.stringify({ activeDay: 'torso_a', catalogRev: 1, days: { pierna_b: [{ ...b4Hip }, { ...b4Puente }] } }),
+  sm_gym_state_v1: JSON.stringify({ activeDay: 'torso_a', catalogRev: 1, staleNotesCleanedV47: true, days: { pierna_b: [{ ...b4Hip }, { ...b4Puente }] } }),
   forma_plan_cache_v3: JSON.stringify(b4cPlan)
 });
 b4c.sandbox.__formaGymDebug.applyPlanToState({ force: true });
@@ -1339,7 +1339,7 @@ assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 12b: si el plan ya insertó el Multipower, sacar el Step huérfano ---
 const gBothState = {
-  activeDay: 'torso_a', catalogRev: 1,
+  activeDay: 'torso_a', catalogRev: 1, staleNotesCleanedV47: true,
   days: { pierna_a: [{ ...gMulti, notes: 'nota multi' }, { ...gStep }] }
 };
 const gBoth = makeHarness({ sm_gym_state_v1: JSON.stringify(gBothState) });
@@ -1593,6 +1593,41 @@ rSameWk.doc.querySelectorAll('.day-tab').find((t) => t.dataset.day === 'torso_b'
 const remoCardB = rSameWk.doc.getElementById('ex-list').children.find((c) => c.querySelector('.prev-session-kicker') && c.querySelector('.prev-session-kicker').textContent.includes('29/12'));
 assert.ok(remoCardB, 'Torso B debe mostrar la Sesión anterior de Remo con Barra del mismo lunes (29/12)');
 assert.match(remoCardB.querySelector('.prev-session-values').textContent, /42,5/);
+
+// --- Run 21 (v47): cleanupStaleSessionNotesOnce limpia notas viejas en días inactivos sin tocar sesión en curso ---
+const legacyNotesState = {
+  activeDay: 'torso_a',
+  catalogRev: 4,
+  workoutTimer: { status: 'idle', startedAt: null, accumulatedMs: 0 },
+  days: {
+    torso_a: [{
+      uid: 'ln_a1', order: '1', catId: 'press_inclinado_barra', name: 'Press Inclinado con Barra (30°)',
+      variant: '', variants: [], weight: 45, weightMode: 'total', step: 2.5, repMin: 8, repMax: 9,
+      sets: [{ reps: 8, weight: 45, done: false, doneL: false, doneR: false }],
+      rir: '1-2', notes: 'Nota vieja pre-v43'
+    }],
+    torso_b: [{
+      uid: 'ln_b1', order: '5', catId: 'remo_barra', name: 'Remo con Barra',
+      variant: 'Barra W', variants: ['Barra W', 'Barra Plana'], weight: 42.5, weightMode: 'total', step: 2.5, repMin: 11, repMax: 12,
+      sets: [{ reps: 11, weight: 42.5, done: true, doneL: false, doneR: false }],
+      rir: '1-2', notes: 'Nota en sesion activa'
+    }],
+    pierna_a: [],
+    pierna_b: []
+  }
+};
+const rNotes = makeHarness({ sm_gym_state_v1: JSON.stringify(legacyNotesState) });
+const sNotes1 = rNotes.sandbox.__formaGymDebug.getState();
+assert.equal(sNotes1.days.torso_a[0].notes, '', 'Debe limpiar notas viejas en día inactivo');
+assert.equal(sNotes1.days.torso_b[0].notes, 'Nota en sesion activa', 'No debe tocar notas de un día con series hechas');
+assert.ok(!sNotes1.staleNotesCleanedV47, 'No debe marcar staleNotesCleanedV47 mientras haya un día ocupado');
+sNotes1.days.torso_b[0].sets[0].done = false;
+rNotes.sandbox.__formaGymDebug.cleanupStaleSessionNotesOnce();
+assert.equal(sNotes1.days.torso_b[0].notes, '', 'Al liberar torso_b debe limpiar la nota vieja pendiente');
+assert.equal(sNotes1.staleNotesCleanedV47, true, 'Debe marcar staleNotesCleanedV47=true al quedar todo limpio');
+sNotes1.days.torso_a[0].notes = 'Nota nueva real';
+rNotes.sandbox.__formaGymDebug.cleanupStaleSessionNotesOnce();
+assert.equal(sNotes1.days.torso_a[0].notes, 'Nota nueva real', 'No debe volver a borrar notas nuevas tras limpiar una vez');
 """
         runner_fd, runner_path = tempfile.mkstemp(suffix="-gym-runtime.js", text=True)
         try:
@@ -2074,9 +2109,10 @@ const mainScript = scripts[scripts.length - 1];
         sw = (REPO_ROOT / "sw.js").read_text(encoding="utf-8")
 
         # Version & SW
-        self.assertIn("forma-luxx-v46", sw)
-        self.assertIn("const APP_VERSION = 'v46';", app_js)
-        self.assertIn('id="about-app-version">v46<', shell)
+        self.assertIn("forma-luxx-v47", sw)
+        self.assertIn("const APP_VERSION = 'v47';", app_js)
+        self.assertIn('id="about-app-version">v47<', shell)
+        self.assertIn("function cleanupStaleSessionNotesOnce()", gym)
         self.assertIn('id="topbar-app-version"', shell)
         self.assertIn('id="btn-topbar-reset"', shell)
         self.assertIn("ex-select-display", gym)
