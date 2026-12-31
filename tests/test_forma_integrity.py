@@ -2074,9 +2074,11 @@ const mainScript = scripts[scripts.length - 1];
         sw = (REPO_ROOT / "sw.js").read_text(encoding="utf-8")
 
         # Version & SW
-        self.assertIn("forma-luxx-v45", sw)
-        self.assertIn("const APP_VERSION = 'v45';", app_js)
-        self.assertIn('id="about-app-version">v45<', shell)
+        self.assertIn("forma-luxx-v46", sw)
+        self.assertIn("const APP_VERSION = 'v46';", app_js)
+        self.assertIn('id="about-app-version">v46<', shell)
+        self.assertIn('id="topbar-app-version"', shell)
+        self.assertIn('id="btn-topbar-reset"', shell)
         self.assertIn("ex-select-display", gym)
         self.assertNotIn("notationBadge", gym)
         self.assertIn("async function autoApplyProposedReviews(", gym)

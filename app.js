@@ -26,7 +26,7 @@
   };
 
   const DEFAULT_SYNC_URL = '';
-  const APP_VERSION = 'v45';
+  const APP_VERSION = 'v46';
   const THEME_KEY = 'forma_theme_v1';
   const THEME_ACCENTS = ['blue', 'green', 'indigo', 'graphite'];
 
@@ -1186,6 +1186,8 @@
     if (aboutOffline) aboutOffline.textContent = swReady ? 'Listo' : 'Disponible';
     const aboutVersion = document.getElementById('about-app-version');
     if (aboutVersion) aboutVersion.textContent = APP_VERSION;
+    const topbarVersion = document.getElementById('topbar-app-version');
+    if (topbarVersion) topbarVersion.textContent = APP_VERSION;
     const cacheInfo = document.getElementById('sheet-cache-info');
     if (cacheInfo) cacheInfo.textContent = swReady ? 'Versión lista' : 'Reiniciá la caché offline';
   }
@@ -1688,7 +1690,10 @@
     }
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(() => navigator.serviceWorker.ready)
+        .then((reg) => {
+          if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+          return navigator.serviceWorker.ready;
+        })
         .then(() => {
           swReady = true;
           updateSyncStatusUI();
@@ -1822,6 +1827,8 @@
 
     document.getElementById('btn-export-all-json').addEventListener('click', exportJson);
     document.getElementById('btn-force-app-update').addEventListener('click', clearCacheAndReload);
+    const topbarResetBtn = document.getElementById('btn-topbar-reset');
+    if (topbarResetBtn) topbarResetBtn.addEventListener('click', clearCacheAndReload);
 
     // Meals: Raw <-> Cooked
     document.querySelectorAll('[data-rc-mode]').forEach((btn) => {

@@ -198,6 +198,18 @@ select {
   white-space: nowrap;
 }
 
+.forma-version-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--label-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .forma-brand-sub {
   font-size: 11px;
   line-height: 1.2;
