@@ -1882,12 +1882,11 @@ const mainScript = scripts[scripts.length - 1];
 
   // Locate Press Inclinado card (only card in torso_a after initial Supabase sync, or index 1 if default)
   const cards = doc.getElementById('ex-list').children;
-  const pressCard = cards.find((c) => c.querySelector('.weight-input') && c.querySelector('.notation-badge') && !c.classList.contains('posture-card')) || cards[0];
+  const pressCard = cards.find((c) => c.querySelector('.weight-input') && !c.classList.contains('posture-card')) || cards[0];
   assert.ok(pressCard, 'Debe existir tarjeta de Press Inclinado');
 
   const wInput = pressCard.querySelector('.weight-input');
   const nInput = pressCard.querySelector('.notes-input');
-  const badge = pressCard.querySelector('.notation-badge');
 
   // 1) Comma decimal weight input + change must keep DOM nodes connected (no focus loss)
   doc.activeElement = wInput;
@@ -1897,7 +1896,6 @@ const mainScript = scripts[scripts.length - 1];
   while (pendingTimers.length) pendingTimers.shift()();
   assert.equal(wInput.isConnected, true, 'wInput no debe destruirse al cambiar peso');
   assert.equal(nInput.isConnected, true, 'nInput no debe destruirse al cambiar peso');
-  assert.match(badge.textContent, /25,5/, 'Badge debe reflejar 25,5 kg inmediatamente');
   assert.match(doc.getElementById('keep-preview').textContent, /25,5/, 'Keep preview debe reflejar 25,5');
 
   // 2) Focus notes, type, and receive forma-cloud-synced: must NOT overwrite weight/notes or destroy nInput or loop postMessage
@@ -1941,7 +1939,7 @@ const mainScript = scripts[scripts.length - 1];
   swInput.dispatchEvent({ type: 'change', target: swInput });
   while (pendingTimers.length) pendingTimers.shift()();
   assert.equal(swInput.isConnected, true, 'swInput no debe destruirse tras input/change');
-  assert.match(updatedPressCard.querySelector('.notation-badge').textContent, /17,5/, 'Badge debe reflejar 17,5 kg por serie');
+  assert.match(doc.getElementById('keep-preview').textContent, /17,5/, 'Keep preview debe reflejar 17,5 kg por serie');
 })();
 """
         proc = subprocess.run(
@@ -2076,9 +2074,11 @@ const mainScript = scripts[scripts.length - 1];
         sw = (REPO_ROOT / "sw.js").read_text(encoding="utf-8")
 
         # Version & SW
-        self.assertIn("forma-luxx-v43", sw)
-        self.assertIn("const APP_VERSION = 'v43';", app_js)
-        self.assertIn('id="about-app-version">v43<', shell)
+        self.assertIn("forma-luxx-v44", sw)
+        self.assertIn("const APP_VERSION = 'v44';", app_js)
+        self.assertIn('id="about-app-version">v44<', shell)
+        self.assertIn("ex-select-display", gym)
+        self.assertNotIn("notationBadge", gym)
         self.assertIn("async function autoApplyProposedReviews(", gym)
         self.assertIn("ex.notes = '';", gym)
         self.assertIn("Anotación para revisar:", gym)

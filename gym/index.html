@@ -562,22 +562,45 @@
       flex: 1 1 0%;
       width: 0;
     }
-    .ex-select {
+    .ex-select-wrap {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
       width: 100%;
-      max-width: 100%;
       min-width: 0;
-      background: transparent;
-      border: none;
-      padding: 0;
+    }
+    .ex-select-display {
+      flex: 1 1 auto;
+      min-width: 0;
       color: var(--on-surface);
       font-size: 15.5px;
       font-weight: 700;
-      line-height: 1.25;
+      line-height: 1.28;
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    .ex-select-chevron {
+      flex-shrink: 0;
+      color: var(--on-surface-variant);
+      font-size: 14px;
+      line-height: 1.4;
+      margin-top: 1px;
+      pointer-events: none;
+    }
+    .ex-select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      border: none;
+      margin: 0;
+      padding: 0;
       cursor: pointer;
+      -webkit-appearance: menulist;
       appearance: auto;
-      text-overflow: ellipsis;
-      overflow: hidden;
-      white-space: nowrap;
     }
     .ex-summary-line {
       display: flex;
@@ -4183,7 +4206,17 @@
         const nameGroup = document.createElement('div');
         nameGroup.className = 'ex-name-group';
 
-        // Select dropdown to swap exercise on the fly
+        // Wrapping visible title + native invisible select overlay so iPhone never clips/compresses titles
+        const selectWrap = document.createElement('div');
+        selectWrap.className = 'ex-select-wrap';
+        const titleDisplay = document.createElement('span');
+        titleDisplay.className = 'ex-select-display';
+        titleDisplay.textContent = ex.name;
+        const chevron = document.createElement('span');
+        chevron.className = 'ex-select-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        chevron.textContent = '⌄';
+
         const select = document.createElement('select');
         select.className = 'ex-select';
         select.setAttribute('aria-label', `Ejercicio ${ex.name}`);
@@ -4217,27 +4250,26 @@
             refreshExerciseCard(card, fresh, exIdx);
           }, 60);
         });
+        selectWrap.appendChild(titleDisplay);
+        selectWrap.appendChild(chevron);
+        selectWrap.appendChild(select);
 
-        const summaryLine = document.createElement('div');
-        summaryLine.className = 'ex-summary-line';
-        const notationBadge = document.createElement('span');
-        notationBadge.className = 'notation-badge';
         const syncCardSummary = () => {
-          notationBadge.textContent = `${formatRepsSummary(ex.sets)} · ${formatWeightSummary(ex)} · RIR ${ex.rir}`;
           renderKeepPreview();
         };
-        notationBadge.textContent = `${formatRepsSummary(ex.sets)} · ${formatWeightSummary(ex)} · RIR ${ex.rir}`;
-        summaryLine.appendChild(notationBadge);
 
-        (ex.badges || []).forEach((b) => {
-          const bb = document.createElement('span');
-          bb.className = 'bio-badge';
-          bb.textContent = b;
-          summaryLine.appendChild(bb);
-        });
-
-        nameGroup.appendChild(select);
-        nameGroup.appendChild(summaryLine);
+        nameGroup.appendChild(selectWrap);
+        if ((ex.badges || []).length) {
+          const summaryLine = document.createElement('div');
+          summaryLine.className = 'ex-summary-line';
+          ex.badges.forEach((b) => {
+            const bb = document.createElement('span');
+            bb.className = 'bio-badge';
+            bb.textContent = b;
+            summaryLine.appendChild(bb);
+          });
+          nameGroup.appendChild(summaryLine);
+        }
         titleWrap.appendChild(orderBadge);
         titleWrap.appendChild(nameGroup);
 
