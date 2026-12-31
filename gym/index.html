@@ -528,8 +528,8 @@
     }
     .ex-header {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 6px;
       min-width: 0;
     }
@@ -538,7 +538,7 @@
       align-items: flex-start;
       gap: 8px;
       min-width: 0;
-      flex: 1 1 0%;
+      width: 100%;
     }
     .ex-order {
       min-width: 26px;
@@ -559,8 +559,7 @@
     }
     .ex-name-group {
       min-width: 0;
-      flex: 1 1 0%;
-      width: 0;
+      flex: 1 1 auto;
     }
     .ex-select-wrap {
       position: relative;
@@ -636,12 +635,14 @@
     }
     .ex-menu-btns {
       display: flex;
-      gap: 4px;
-      flex-shrink: 0;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      width: 100%;
     }
     .icon-mini-btn {
       width: 34px;
-      height: 34px;
+      height: 30px;
       border-radius: 9px;
       border: 0.5px solid var(--border);
       background: var(--surface-dim);
@@ -652,7 +653,7 @@
       cursor: pointer;
     }
     .icon-mini-btn.danger-btn {
-      margin-left: 6px;
+      margin-left: 4px;
       color: var(--error);
       background: var(--error-container);
       border-color: transparent;
