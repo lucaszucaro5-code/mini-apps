@@ -2076,9 +2076,12 @@ const mainScript = scripts[scripts.length - 1];
         sw = (REPO_ROOT / "sw.js").read_text(encoding="utf-8")
 
         # Version & SW
-        self.assertIn("forma-luxx-v42", sw)
-        self.assertIn("const APP_VERSION = 'v42';", app_js)
-        self.assertIn('id="about-app-version">v42<', shell)
+        self.assertIn("forma-luxx-v43", sw)
+        self.assertIn("const APP_VERSION = 'v43';", app_js)
+        self.assertIn('id="about-app-version">v43<', shell)
+        self.assertIn("async function autoApplyProposedReviews(", gym)
+        self.assertIn("ex.notes = '';", gym)
+        self.assertIn("Anotación para revisar:", gym)
         self.assertNotIn("forma_sw_reset_v37", shell)
 
         # Meals: 22:55 eliminado, 14g G en cena 21:30, 36g Fibra

@@ -5066,6 +5066,7 @@
 
         // Reset checks & timers for next session applying the progression criterion.
         exercises.forEach((ex) => {
+          ex.notes = '';
           if (!anyDone && !ex.progressionMark) {
             ex.weightEdited = false;
             ex.repsEdited = false;
@@ -5451,12 +5452,16 @@
         }
 
         latestExercises.forEach((ex) => {
-          const nNorm = normalizeTxt(ex.notes || '');
+          const rawNote = (ex.notes || '').trim();
+          const nNorm = normalizeTxt(rawNote);
           if (nNorm.includes('tension cuello')) {
             add('warn', `Tensión cervical: ${ex.name}`, 'Registraste tensión de cuello/trapecio. Revisá técnica o bajá la carga.');
           }
           if (nNorm.includes('mala tecnica')) {
             add('warn', `Mala técnica: ${ex.name}`, 'Marcado con mala técnica. No se recomienda subir carga hasta consolidar la ejecución.');
+          }
+          if (rawNote && !nNorm.includes('tension cuello') && !nNorm.includes('mala tecnica')) {
+            add('info', `Anotación para revisar: ${ex.name}`, rawNote);
           }
         });
 
@@ -5666,18 +5671,10 @@
             txt.textContent = `${day}${ch.exercise_ref || ''}: ${ch.field} ${ch.from_value || '—'} → ${ch.to_value || '—'}${rationale}`;
             row.appendChild(txt);
             if (ch.status === 'proposed') {
-              const okBtn = document.createElement('button');
-              okBtn.type = 'button';
-              okBtn.className = 'hud-btn positive';
-              okBtn.textContent = 'Aceptar';
-              okBtn.addEventListener('click', () => decideReviewChange(review, ch, 'accepted'));
-              const noBtn = document.createElement('button');
-              noBtn.type = 'button';
-              noBtn.className = 'hud-btn';
-              noBtn.textContent = 'Rechazar';
-              noBtn.addEventListener('click', () => decideReviewChange(review, ch, 'rejected'));
-              row.appendChild(okBtn);
-              row.appendChild(noBtn);
+              const pending = document.createElement('span');
+              pending.className = 'gemini-change-done';
+              pending.textContent = 'Aplicando…';
+              row.appendChild(pending);
             } else {
               const done = document.createElement('span');
               done.className = 'gemini-change-done';
@@ -6901,12 +6898,64 @@
         if (changed) { saveState({ silent: true }); renderActiveView(false); }
       }
 
-      // --- REVISIÓN SEMANAL (propuestas con aceptar/rechazar) ---
+      // --- REVISIÓN SEMANAL (auto-aplicar ajustes sin pedir confirmación) ---
+      let autoApplyingReviews = false;
+
       async function fetchWeeklyReviews() {
         if (!supaLoggedIn()) return;
-        const res = await supaFetch('/rest/v1/weekly_reviews?select=id,week_label,analysis,status,created_by,review_changes(id,day_key,exercise_ref,field,from_value,to_value,rationale,status)&status=eq.proposed&order=created_at.desc&limit=3');
+        const res = await supaFetch('/rest/v1/weekly_reviews?select=id,week_label,analysis,status,created_by,review_changes(id,day_key,exercise_ref,field,from_value,to_value,rationale,status)&status=eq.proposed&order=created_at.desc&limit=10');
         if (!res.ok || !Array.isArray(res.data)) return;
-        renderReviewBanner(res.data);
+        renderReviewBanner([]);
+        await autoApplyProposedReviews(res.data);
+      }
+
+      async function autoApplyProposedReviews(reviews) {
+        if (autoApplyingReviews || !supaLoggedIn() || !Array.isArray(reviews)) return;
+        const pendingReviews = reviews.filter((r) => (r.review_changes || []).some((c) => c.status === 'proposed'));
+        if (!pendingReviews.length) return;
+        autoApplyingReviews = true;
+        let appliedCount = 0;
+        const appliedChanges = [];
+        try {
+          for (const review of pendingReviews) {
+            const changes = (review.review_changes || []).filter((c) => c.status === 'proposed');
+            for (const ch of changes) {
+              const upd = await supaFetch('/rest/v1/review_changes?id=eq.' + encodeURIComponent(ch.id), {
+                method: 'PATCH',
+                body: JSON.stringify({ status: 'accepted' })
+              });
+              if (!upd.ok) continue;
+              await applyReviewChangeToPlan(ch);
+              appliedChanges.push(ch);
+              appliedCount += 1;
+            }
+            const allChanges = await supaFetch('/rest/v1/review_changes?select=status&review_id=eq.' + encodeURIComponent(review.id));
+            if (allChanges.ok && Array.isArray(allChanges.data) && allChanges.data.length) {
+              const hasProposed = allChanges.data.some((c) => c.status === 'proposed');
+              if (!hasProposed) {
+                const hasAccepted = allChanges.data.some((c) => c.status === 'accepted');
+                const hasRejected = allChanges.data.some((c) => c.status === 'rejected');
+                const finalStatus = hasAccepted && hasRejected ? 'partial' : (hasAccepted ? 'accepted' : 'rejected');
+                await supaFetch('/rest/v1/weekly_reviews?id=eq.' + encodeURIComponent(review.id), {
+                  method: 'PATCH',
+                  body: JSON.stringify({ status: finalStatus })
+                });
+              }
+            }
+          }
+          if (appliedCount > 0) {
+            await fetchPlanFromSupabase();
+            appliedChanges.forEach((ch) => applyAcceptedChangeLocally(ch));
+            applyPlanToState({ force: true });
+            saveState({ silent: true });
+            fetchGeminiAudits();
+            showToast(appliedCount === 1
+              ? '1 ajuste de auditoría aplicado automáticamente'
+              : `${appliedCount} ajustes de auditoría aplicados automáticamente`);
+          }
+        } finally {
+          autoApplyingReviews = false;
+        }
       }
 
       function renderReviewBanner(reviews) {
@@ -6917,50 +6966,9 @@
           const view = document.getElementById('workout-view');
           view.insertBefore(box, view.firstChild);
         }
-        const active = reviews.filter((r) => (r.review_changes || []).some((c) => c.status === 'proposed'));
-        if (!active.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
-        box.style.display = 'block';
+        // Los ajustes propuestos se aplican automáticamente sin banner de aprobación.
+        box.style.display = 'none';
         box.innerHTML = '';
-        const DAY_LBL = { torso_a: 'Torso A', pierna_a: 'Pierna Completa', torso_b: 'Torso B', pierna_b: 'V-Shape' };
-        active.forEach((review) => {
-          const card = document.createElement('div');
-          card.className = 'review-card';
-          const title = document.createElement('div');
-          title.className = 'review-title';
-          const isGemini = review.created_by === 'gemini';
-          title.textContent = (isGemini ? '🤖 Auditoría de Gemini — ' : '📋 Revisión semanal — ') + (review.week_label || 'propuestas del Sistema Maestro');
-          card.appendChild(title);
-          if (review.analysis) {
-            const a = document.createElement('p');
-            a.className = 'review-analysis';
-            a.textContent = review.analysis;
-            card.appendChild(a);
-          }
-          (review.review_changes || []).forEach((ch) => {
-            if (ch.status !== 'proposed') return;
-            const row = document.createElement('div');
-            row.className = 'review-row';
-            const txt = document.createElement('span');
-            txt.className = 'review-text';
-            txt.textContent = (ch.day_key ? (DAY_LBL[ch.day_key] || ch.day_key) + ' · ' : '') +
-              (ch.exercise_ref || '') + ': ' + ch.field + ' ' + (ch.from_value || '—') + ' → ' + (ch.to_value || '—');
-            row.appendChild(txt);
-            const okBtn = document.createElement('button');
-            okBtn.type = 'button';
-            okBtn.className = 'hud-btn positive';
-            okBtn.textContent = 'Aceptar';
-            okBtn.addEventListener('click', () => decideReviewChange(review, ch, 'accepted'));
-            const noBtn = document.createElement('button');
-            noBtn.type = 'button';
-            noBtn.className = 'hud-btn';
-            noBtn.textContent = 'Rechazar';
-            noBtn.addEventListener('click', () => decideReviewChange(review, ch, 'rejected'));
-            row.appendChild(okBtn);
-            row.appendChild(noBtn);
-            card.appendChild(row);
-          });
-          box.appendChild(card);
-        });
       }
 
       async function decideReviewChange(review, ch, decision) {

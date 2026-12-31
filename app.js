@@ -26,7 +26,7 @@
   };
 
   const DEFAULT_SYNC_URL = '';
-  const APP_VERSION = 'v42';
+  const APP_VERSION = 'v43';
   const THEME_KEY = 'forma_theme_v1';
   const THEME_ACCENTS = ['blue', 'green', 'indigo', 'graphite'];
 
