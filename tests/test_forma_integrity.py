@@ -204,7 +204,7 @@ if (checked < 1) throw new Error('No se encontraron bloques inline <script> para
         self.assertIn("baseKcal: 2316", app_js)
         self.assertIn("baseProtG: 156.4", app_js)
         self.assertIn("goalWeightKg: 70.7", app_js)
-        self.assertIn("goalWaistCm: 84.5", app_js)
+        self.assertIn("goalWaistCm: 83.5", app_js)
         self.assertIn("anchorDate: '2026-09-21'", app_js)
 
     def test_real_domain_formulas_raw_cooked_swaps_and_neat_physics_in_node(self) -> None:
@@ -469,8 +469,8 @@ assert.ok(/5 km\/h/.test(treadmill.detail) && /6%/.test(treadmill.detail), `Deta
         self.assertIn('data-theme="dark"', neat_css)
         self.assertNotIn("prefers-color-scheme: dark", neat_css)
         self.assertIn("forma-theme-changed", neat_js)
-        self.assertIn("forma_sw_reset_v37", shell,
-                      "Falta el guard de recuperación del Service Worker")
+        self.assertNotIn("forma_sw_reset_v37", shell,
+                         "El reset nuclear viejo v37 debe estar eliminado")
         self.assertIn("Promise.allSettled", (REPO_ROOT / "sw.js").read_text(encoding="utf-8"),
                       "La instalación del SW debe tolerar assets individuales caídos")
 
@@ -789,9 +789,9 @@ assert.equal(r1.doc.getElementById('hist-tab-count').textContent, '0 reg.', 'His
 assert.match(r1.doc.getElementById('keep-preview').textContent, /LUNES — TORSO A/);
 
 const firstCard = r1.doc.getElementById('ex-list').children[0];
-const ghostBox = firstCard.querySelector('.ghost-box');
-assert.ok(ghostBox, 'Cada tarjeta debe tener .ghost-box');
-assert.ok(ghostBox.querySelector('.delta-pill'), '.delta-pill debe estar montado dentro de .ghost-box');
+const prevBox = firstCard.querySelector('.prev-session-box');
+assert.ok(prevBox, 'Cada tarjeta debe tener .prev-session-box');
+assert.equal(firstCard.querySelector('.delta-pill'), null, 'No debe renderizar Plan base / Referencia');
 
 const dayTabs = r1.doc.querySelectorAll('.day-tab');
 const piernaATab = dayTabs.find((t) => t.dataset.day === 'pierna_a');
@@ -822,12 +822,15 @@ assert.equal(r1.doc.getElementById('hist-tab-count').textContent, '1 reg.');
 const dbg = r1.sandbox.__formaGymDebug;
 assert.ok(dbg, 'Debe existir la API de diagnóstico de Gym');
 const st1 = dbg.getState();
-const press1 = st1.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
-assert.ok(press1, 'Press Inclinado debe existir');
+const press1 = st1.days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
+assert.ok(press1, 'Press Inclinado con Barra (30°) debe existir en Torso A #1');
+assert.equal(press1.variants.length, 0, 'Press Inclinado con Barra no debe tener opciones abajo');
 assert.equal(press1.userWeight, true, 'Tras finalizar, el peso debe quedar como del usuario');
 assert.equal(press1.repMin, 8, 'Press debe conservar el rango 8-10 del catálogo');
 assert.equal(press1.repMax, 10);
 assert.equal(press1.nextWeightPending, false, 'Terminar sin llegar al tope no debe marcar subida');
+assert.equal(st1.days.torso_a.some((e) => e.catId === 'remo_barra'), true, 'Torso A debe usar Remo con Barra');
+assert.equal(st1.days.torso_b.some((e) => e.catId === 'remo_barra'), true, 'Torso B debe usar Remo con Barra');
 assert.equal(st1.days.pierna_a.some((e) => e.catId === 'puente_gluteos'), true, 'Pierna Única Corredor v9 debe tener Puente de Glúteos');
 assert.equal(st1.days.pierna_a.some((e) => e.catId === 'gemelos_prensa'), true, 'Pierna Única Corredor v9 debe tener Gemelos en Prensa');
 assert.equal(st1.days.pierna_a.some((e) => e.catId === 'sillon_cuads'), false, 'Pierna Única Corredor v9 ya no tiene Sillón de Cuádriceps');
@@ -855,20 +858,20 @@ const progBtn1 = pressCard1.querySelectorAll('.qnote-chip').find((b) => b.datase
 assert.ok(progBtn1, 'Debe existir el chip de subir la próxima');
 progBtn1.click();
 assert.equal(
-  dbg.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc').progressionMark,
+  dbg.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra').progressionMark,
   true,
   'El chip debe marcar subir la próxima'
 );
 r1.doc.getElementById('finish-workout-btn').click();
 const st2 = dbg.getState();
-const press2 = st2.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const press2 = st2.days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 assert.equal(press2.weight, 20, 'El peso de hoy debe quedar en 20');
-assert.equal(press2.workingWeight, 22.5, 'La subida marcada debe dejar 22,5 para la próxima');
+assert.equal(press2.workingWeight, 23.5, 'La subida marcada (barra +3,5 kg) debe dejar 23,5 para la próxima');
 assert.equal(press2.nextWeightPending, true, 'Debe quedar pendiente aplicar el peso de trabajo');
 dbg.applyPendingWorkingWeights('torso_a');
 const st3 = dbg.getState();
-const press3 = st3.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
-assert.equal(press3.weight, 22.5, 'Al abrir la próxima sesión debe aplicar 22,5');
+const press3 = st3.days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
+assert.equal(press3.weight, 23.5, 'Al abrir la próxima sesión debe aplicar 23,5');
 assert.equal(press3.nextWeightPending, false, 'El pendiente debe limpiarse al aplicarse');
 
 // El plan no debe pisar un peso de usuario
@@ -921,7 +924,9 @@ const pressCardAfter = r1.doc.getElementById('ex-list').children.find((c) => c.q
 const qnotes = pressCardAfter.querySelectorAll('.qnote-chip').map((b) => b.textContent);
 assert.ok(!qnotes.some((t) => t.includes('Mantener')), 'No debe quedar el botón Mantener peso');
 assert.ok(!qnotes.some((t) => t.includes('Rodilla')), 'No debe quedar el botón Rodilla/BIT');
-assert.equal(pressCardAfter.querySelector('.ghost-box').querySelectorAll('.delta-pill').length, 1, 'La referencia no debe duplicarse');
+assert.ok(qnotes.some((t) => t.includes('Mala técnica')), 'Debe existir el botón Mala técnica');
+assert.ok(pressCardAfter.querySelector('.prev-session-box'), 'Debe existir .prev-session-box');
+assert.equal(pressCardAfter.querySelector('.delta-pill'), null, 'No debe existir referencia/plan base');
 
 for (const fn of r1.intervalFns) fn();
 
@@ -1018,6 +1023,7 @@ const oldPress = {
 };
 const oldState = {
   activeDay: 'torso_a',
+  catalogRev: 4,
   days: { torso_a: [oldPress] }
 };
 const histRecord = {
@@ -1041,7 +1047,7 @@ assert.equal(r3press.userWeight, true, 'La migración debe marcar el peso como d
 // --- Run 4: el plan nuevo cambia estructura pero no debe pisar el peso del usuario ---
 const state20 = {
   activeDay: 'torso_a',
-  catalogRev: 1,
+  catalogRev: 4,
   days: { torso_a: [{ ...oldPress, weight: 20, workingWeight: 20, userWeight: true, sets: [{ reps: 8, weight: 20, done: false }] }] }
 };
 const planCache4 = {
@@ -1074,6 +1080,7 @@ assert.equal(p4.sets[0].weight, 20, 'Las series nuevas deben usar el peso del us
 // --- Run 4b: rangos objetivos se corrigen al cargar un estado viejo del plan ---
 const staleRanges = {
   activeDay: 'torso_b',
+  catalogRev: 4,
   days: {
     torso_a: [{ ...oldPress, repMin: 8, repMax: 8, nextWeightPending: true, workingWeight: 22.5, weight: 22.5, progressionMark: false }],
     pierna_b: [{
@@ -1096,21 +1103,21 @@ assert.equal(staleHiper.repMax, 12);
 
 // --- Run 4c: fin de sesión sin llegar al tope no marca subida; al tope sí ---
 const rNoTop = makeHarness();
-const pressNoTop = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const pressNoTop = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 pressNoTop.sets.forEach((s) => { s.done = true; s.doneL = true; s.doneR = true; s.reps = 8; });
 rNoTop.doc.getElementById('finish-workout-btn').click();
-const pressNoTopAfter = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const pressNoTopAfter = rNoTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 assert.equal(pressNoTopAfter.nextWeightPending, false, 'Sin llegar al tope no debe quedar pendiente');
-assert.equal(pressNoTopAfter.workingWeight, 22.5, 'Debe mantener el peso');
+assert.equal(pressNoTopAfter.workingWeight, 45, 'Debe mantener el peso');
 assert.equal(pressNoTopAfter.sets[0].reps, 9, 'Debe apuntar a +1 rep');
 
 const rTop = makeHarness();
-const pressTop = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const pressTop = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 pressTop.sets.forEach((s) => { s.done = true; s.doneL = true; s.doneR = true; s.reps = 10; });
 rTop.doc.getElementById('finish-workout-btn').click();
-const pressTopAfter = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const pressTopAfter = rTop.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 assert.equal(pressTopAfter.nextWeightPending, true, 'Al llegar al tope debe quedar pendiente la subida');
-assert.equal(pressTopAfter.workingWeight, 25, 'Debe subir 2,5 kg');
+assert.equal(pressTopAfter.workingWeight, 48.5, 'Debe subir 3,5 kg (barra)');
 assert.equal(pressTopAfter.sets[0].reps, 8, 'Debe resetear al piso del rango');
 
 // --- Run 5: editar el peso debe actualizar workingWeight y sobrevivir a una recarga ---
@@ -1121,11 +1128,11 @@ b1Input.value = '30';
 b1Input.dispatchEvent({ type: 'input', target: b1Input });
 b1Input.dispatchEvent({ type: 'change', target: b1Input });
 const b1Saved = JSON.parse(r1.store['sm_gym_state_v1']);
-const b1Press = b1Saved.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const b1Press = b1Saved.days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 assert.equal(b1Press.workingWeight, 30, 'Editar el peso debe actualizar workingWeight');
 assert.equal(b1Press.userWeight, true, 'Editar el peso debe marcarlo como del usuario');
 const b1Reload = makeHarness({ sm_gym_state_v1: r1.store['sm_gym_state_v1'], sm_gym_history_v1: r1.store['sm_gym_history_v1'] });
-const b1PressReload = b1Reload.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
+const b1PressReload = b1Reload.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
 assert.equal(b1PressReload.workingWeight, 30, 'El workingWeight editado debe sobrevivir a la recarga');
 
 // --- Run 6: importar sobre un historial existente no debe borrar notas ni el detalle por serie ---
@@ -1204,7 +1211,7 @@ b4bList.forEach((e) => { if (e.catId === 'hip_thrust_cinturon') e.sets.forEach((
 b4b.sandbox.__formaGymDebug.applyCatalogRev();
 b4bList = b4b.sandbox.__formaGymDebug.getState().days.pierna_b;
 assert.equal(b4bList.some((e) => e.catId === 'hip_thrust_cinturon'), false, 'Al cerrar la sesión debe migrar');
-assert.equal(b4b.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(b4b.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 10: el merge del plan también debe sacar el Hip huérfano en el acto ---
 const b4cPlan = {
@@ -1292,7 +1299,7 @@ const gMulti = gList.find((e) => e.catId === 'gemelo_multipower');
 assert.equal(gMulti.weightMode, 'total');
 assert.equal(gMulti.step, 3.5);
 assert.equal(gMulti.weight, 40, 'El peso inicial bilateral debe quedar en 40 kg totales');
-assert.equal(g.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(g.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 12a: si el Multipower ya existe con peso 0, la migración lo completa a 40 ---
 const gZero = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1328,7 +1335,7 @@ g2.sandbox.__formaGymDebug.applyCatalogRev();
 g2List = g2.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(g2List.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe migrar a Multipower');
 assert.equal(g2List.some((e) => e.catId === 'gemelo_multipower'), true);
-assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(g2.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 12b: si el plan ya insertó el Multipower, sacar el Step huérfano ---
 const gBothState = {
@@ -1340,7 +1347,7 @@ const gBothList = gBoth.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(gBothList.some((e) => e.catId === 'gemelos_step'), false, 'El Step huérfano debe salir');
 assert.equal(gBothList.filter((e) => e.catId === 'gemelo_multipower').length, 1);
 assert.equal(gBothList.find((e) => e.catId === 'gemelo_multipower').notes, 'nota multi', 'No debe pisar notas propias del Multipower');
-assert.equal(gBoth.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(gBoth.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 12c: con Step huérfano en curso no se toca; al cerrar, sale ---
 const gBothBusy = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1354,7 +1361,7 @@ gBothBusyList.forEach((e) => { if (e.catId === 'gemelos_step') e.sets.forEach((s
 gBothBusy.sandbox.__formaGymDebug.applyCatalogRev();
 gBothBusyList = gBothBusy.sandbox.__formaGymDebug.getState().days.pierna_a;
 assert.equal(gBothBusyList.some((e) => e.catId === 'gemelos_step'), false, 'Al cerrar debe salir el Step huérfano');
-assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(gBothBusy.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 12d: con catalogRev 2, un Gemelo viejo (0 kg / variante Barra) se repara ---
 const gRev2 = makeHarness({ sm_gym_state_v1: JSON.stringify({
@@ -1373,20 +1380,20 @@ assert.equal(gRev2Ex.variants.includes('Unilateral (una pierna)'), true);
 // --- Run 14: el fin de sesión aplica el criterio automático ---
 const rProg = makeHarness();
 const stProg = rProg.sandbox.__formaGymDebug.getState();
-const pressProg = stProg.days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
-pressProg.weight = 20;
-pressProg.workingWeight = 20;
+const pressProg = stProg.days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
+pressProg.weight = 45;
+pressProg.workingWeight = 45;
 pressProg.rir = '1-2';
-pressProg.sets.forEach((s) => { s.reps = 12; s.weight = 20; s.done = true; s.doneL = true; s.doneR = true; });
+pressProg.sets.forEach((s) => { s.reps = 12; s.weight = 45; s.done = true; s.doneL = true; s.doneR = true; });
 rProg.doc.getElementById('finish-workout-btn').click();
-const pressAfterProg = rProg.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
-assert.equal(pressAfterProg.workingWeight, 22.5, 'El fin de sesión debe aplicar la subida por criterio');
+const pressAfterProg = rProg.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
+assert.equal(pressAfterProg.workingWeight, 48.5, 'El fin de sesión debe aplicar la subida por criterio (barra +3,5 kg)');
 assert.equal(pressAfterProg.sets[0].reps, 8, 'El fin de sesión debe resetear el objetivo al piso del rango');
 assert.equal(pressAfterProg.nextWeightPending, true);
 const histAfterFirst = rProg.sandbox.__formaGymDebug.getHistory().length;
 rProg.doc.getElementById('finish-workout-btn').click();
-const pressAfterDouble = rProg.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_manc');
-assert.equal(pressAfterDouble.workingWeight, 22.5, 'El doble fin no debe revertir la subida');
+const pressAfterDouble = rProg.sandbox.__formaGymDebug.getState().days.torso_a.find((e) => e.catId === 'press_inclinado_barra');
+assert.equal(pressAfterDouble.workingWeight, 48.5, 'El doble fin no debe revertir la subida');
 assert.equal(pressAfterDouble.sets[0].reps, 8, 'El doble fin no debe cambiar el objetivo de reps');
 assert.equal(rProg.sandbox.__formaGymDebug.getHistory().length, histAfterFirst, 'El doble fin no debe duplicar la sesión vacía');
 
@@ -1406,7 +1413,7 @@ assert.equal(domMigrated.step, 0, 'Dominadas migradas sin salto de lastre');
 assert.equal(domMigrated.repMin, 5);
 assert.equal(domMigrated.repMax, 12);
 assert.equal(domMigrated.weightMode, 'bodyweight');
-assert.equal(domMig.sandbox.__formaGymDebug.getState().catalogRev, 3);
+assert.equal(domMig.sandbox.__formaGymDebug.getState().catalogRev, 4);
 
 // --- Run 16: si hay una sesión de dominadas en curso, la migración espera ---
 const domBusy = { ...oldDom, sets: oldDom.sets.map((s) => ({ ...s, done: true, doneL: true, doneR: true })) };
@@ -1438,7 +1445,7 @@ const v9PlanCache = {
   }
 };
 const oldV8State = {
-  activeDay: 'torso_a', catalogRev: 3, appliedPlanSig: {},
+  activeDay: 'torso_a', catalogRev: 4, appliedPlanSig: {},
   planMigrationOfficial: { torso_a: ['press_inclinado_manc'], pierna_b: ['prensa_45'] },
   days: {
     torso_a: [
@@ -1539,6 +1546,53 @@ assert.equal(tplCV.weight, 52);
 const tplDead = tplSt.days.pierna_b.find((e) => e.catId === 'deadbug');
 assert.equal(tplDead.sets.length, 2, 'Deadbug v9: 2 series');
 assert.equal(tplDead.sets[0].reps, 12);
+
+// --- Run 18 (v42): Mala técnica frena subida automática ---
+const btEx = {
+  catId: 'press_inclinado_barra', weight: 45, weightMode: 'total', step: 3.5,
+  repMin: 8, repMax: 10, rir: '1-2', progressionMark: false,
+  notes: 'Mala técnica',
+  sets: [{ reps: 10, weight: 45, done: true }, { reps: 10, weight: 45, done: true }, { reps: 10, weight: 45, done: true }]
+};
+const btTarget = dbg.computeNextTarget(btEx);
+assert.equal(btTarget.raised, false, 'Mala técnica debe frenar subida automática');
+assert.equal(btTarget.weight, 45);
+
+// --- Run 19 (v42): catalogRev 3 -> 4 migra Torso A #1 y Remo a Barra W ---
+const rev3State = {
+  activeDay: 'torso_a', catalogRev: 3,
+  days: {
+    torso_a: [
+      { ...oldPress, order: '1', catId: 'press_inclinado_manc' },
+      { uid: 'r5a', order: '5', catId: 'remo_esternal', name: 'Remo en Máquina', variant: 'Agarre Neutro (Pos. 1)', variants: ['Agarre Neutro (Pos. 1)'], weight: 52, weightMode: 'total', sets: [{ reps: 12, weight: 52, done: false }] }
+    ],
+    torso_b: [
+      { uid: 'r5b', order: '5', catId: 'remo_esternal', name: 'Remo en Máquina', variant: 'Agarre Neutro (Pos. 1)', variants: ['Agarre Neutro (Pos. 1)'], weight: 45, weightMode: 'total', sets: [{ reps: 11, weight: 45, done: false }] }
+    ]
+  }
+};
+const rRev4 = makeHarness({ sm_gym_state_v1: JSON.stringify(rev3State) });
+const sRev4 = rRev4.sandbox.__formaGymDebug.getState();
+assert.equal(sRev4.catalogRev, 4);
+assert.equal(sRev4.days.torso_a[0].catId, 'press_inclinado_barra');
+assert.equal(sRev4.days.torso_a[0].variants.length, 0);
+assert.equal(sRev4.days.torso_a[1].catId, 'remo_barra');
+assert.equal(sRev4.days.torso_a[1].variant, 'Barra W');
+assert.equal(sRev4.days.torso_b[0].catId, 'remo_barra');
+assert.equal(sRev4.days.torso_b[0].variant, 'Barra W');
+
+// --- Run 20 (v42): findLastGhost / Sesión anterior dentro de la misma semana ---
+const sameWeekHist = [{
+  id: 'sess_mon', dayId: 'torso_a', dayTitle: 'Lunes — Torso A',
+  isoDate: new Date(Date.now() - 2 * 86400000).toISOString(), dateLabel: '29/12',
+  durationSec: 3600, keepText: '',
+  exercises: [{ order: '5', catId: 'remo_barra', name: 'Remo con Barra', variant: 'Barra W', weight: 42.5, weightMode: 'total', rir: '1-2', notes: '', sets: [{ reps: 12, weight: 42.5 }, { reps: 12, weight: 42.5 }, { reps: 11, weight: 42.5 }] }]
+}];
+const rSameWk = makeHarness({ sm_gym_history_v1: JSON.stringify(sameWeekHist) });
+rSameWk.doc.querySelectorAll('.day-tab').find((t) => t.dataset.day === 'torso_b').click();
+const remoCardB = rSameWk.doc.getElementById('ex-list').children.find((c) => c.querySelector('.prev-session-kicker') && c.querySelector('.prev-session-kicker').textContent.includes('29/12'));
+assert.ok(remoCardB, 'Torso B debe mostrar la Sesión anterior de Remo con Barra del mismo lunes (29/12)');
+assert.match(remoCardB.querySelector('.prev-session-values').textContent, /42,5/);
 """
         runner_fd, runner_path = tempfile.mkstemp(suffix="-gym-runtime.js", text=True)
         try:
@@ -2010,6 +2064,98 @@ const mainScript = scripts[scripts.length - 1];
         self.assertEqual(parsed[0]["weight_mode"], "per_side")
         self.assertEqual(parsed[1]["day_key"], "pierna_a")
         self.assertIsNone(parsed[1]["target_weight_kg"])
+
+    def test_v42_redesign_gym_and_fixes(self) -> None:
+        shell = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
+        app_js = (REPO_ROOT / "app.js").read_text(encoding="utf-8")
+        styles = (REPO_ROOT / "styles.css").read_text(encoding="utf-8")
+        neat_html = (REPO_ROOT / "neat" / "index.html").read_text(encoding="utf-8")
+        neat_css = (REPO_ROOT / "neat" / "styles.css").read_text(encoding="utf-8")
+        neat_js = (REPO_ROOT / "neat" / "app.js").read_text(encoding="utf-8")
+        gym = (REPO_ROOT / "gym" / "index.html").read_text(encoding="utf-8")
+        sw = (REPO_ROOT / "sw.js").read_text(encoding="utf-8")
+
+        # Version & SW
+        self.assertIn("forma-luxx-v42", sw)
+        self.assertIn("const APP_VERSION = 'v42';", app_js)
+        self.assertIn('id="about-app-version">v42<', shell)
+        self.assertNotIn("forma_sw_reset_v37", shell)
+
+        # Meals: 22:55 eliminado, 14g G en cena 21:30, 36g Fibra
+        self.assertNotIn("22:55 hs", app_js)
+        self.assertNotIn("Chocolate 80%.", app_js)
+        self.assertIn("14g G", app_js)
+        self.assertIn("36 g Fibra", shell)
+
+        # NEAT cinta intacto + contrast fix + iOS auto-zoom fix
+        self.assertIn('min="2" max="9"', neat_html)
+        self.assertIn("Óptimo: 6%–7%", neat_html)
+        self.assertRegex(neat_css, r"\.btn-primary\s*\{[^}]*background:\s*var\(--btn-primary\)")
+        self.assertRegex(neat_css, r"\.date-input\s*\{[^}]*font-size:\s*16px")
+        self.assertIn("forma_deleted_logs_v1", neat_js)
+
+        # Shell & security fixes
+        self.assertIn("refreshSupaSessionSingleFlight", app_js)
+        self.assertIn("method: 'DELETE'", app_js)
+        self.assertNotIn("location.origin === 'null' ? '*' : location.origin", app_js)
+        self.assertIn("flex: 1 1 auto", styles)
+        self.assertIn("color-scheme: dark", styles)
+        self.assertIn("weightKg: w,", app_js)
+        self.assertIn("note: note,", app_js)
+
+        # Gym: panel fijo único, sin dock flotante, sin plan base, con Mala técnica y catálogo limpio
+        self.assertIn('class="gym-sticky-top"', gym)
+        self.assertNotIn('id="rest-bar"', gym)
+        self.assertNotIn('id="dock-workout-clock"', gym)
+        self.assertIn('id="rest-subpanel"', gym)
+        self.assertNotIn("delta-pill", gym)
+        self.assertIn("prev-session-box", gym)
+        self.assertIn("key: 'bad_tech', label: 'Mala técnica'", gym)
+        self.assertIn("press_inclinado_barra:", gym)
+        self.assertIn("press_plano_barra:", gym)
+        self.assertIn("press_plano_manc:", gym)
+        self.assertIn("remo_barra:", gym)
+        self.assertIn("remo_mancuernas:", gym)
+        self.assertIn("name: 'Barra W'", gym)
+        self.assertIn("name: 'Barra Plana'", gym)
+        self.assertIn("name: 'Mancuernas Parado'", gym)
+        self.assertIn("name: 'Mancuernas Sentado'", gym)
+        self.assertIn("name: 'Polea Baja con Soga'", gym)
+        self.assertIn("elev_laterales_manc:", gym)
+        self.assertIn("femoral_acostado:", gym)
+        self.assertIn("crunch_polea_alta:", gym)
+        self.assertIn("refreshSupaSessionSingleFlight", gym)
+        self.assertIn("deleteSessionInSupabase", gym)
+        self.assertIn("active=eq.true&plan_version_id=eq.", gym)
+        self.assertIn("catalogRev = 4", gym)
+
+        # Node runtime check: Mala técnica frena subida automática + catálogo limpio
+        runner = r"""
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync(process.argv[2], 'utf8');
+const s = html.match(/<script>([\s\S]*?)<\/script>/gi).find((x) => x.includes('EXERCISE_CATALOG'));
+assert.ok(s);
+// Verificar que curl_polea_atras no incluya Barra W en sus variantes
+const curlBlock = html.match(/curl_polea_atras:\s*\{[\s\S]*?variants:\s*\[([\s\S]*?)\]/);
+assert.ok(curlBlock && !/Barra W/i.test(curlBlock[1]), 'Curl Polea Baja no puede tener Barra W');
+// Verificar que press_inclinado_barra tenga variants: []
+const pressBlock = html.match(/press_inclinado_barra:\s*\{[\s\S]*?variants:\s*(\[[\s\S]*?\])/);
+assert.ok(pressBlock && pressBlock[1].trim() === '[]', 'Press Inclinado con Barra no debe tener variantes');
+// Verificar que jalon_cara tenga isBack: false
+const jcBlock = html.match(/jalon_cara:\s*\{[\s\S]*?isBack:\s*(true|false)/);
+assert.ok(jcBlock && jcBlock[1] === 'false', 'jalon_cara no debe pedir straps');
+// Verificar que deadbug tenga 2 series por defecto
+const dbBlock = html.match(/deadbug:\s*\{[\s\S]*?defaultSets:\s*(\[[^\]]*\])/);
+assert.ok(dbBlock && dbBlock[1].trim() === '[12, 12]', 'deadbug debe tener 2 series');
+"""
+        tmp_js = Path(tempfile.gettempdir()) / "forma-v42-check.js"
+        tmp_js.write_text(runner, encoding="utf-8")
+        try:
+            proc = subprocess.run(["node", str(tmp_js), str(REPO_ROOT / "gym" / "index.html")], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        finally:
+            tmp_js.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

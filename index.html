@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Forma">
-  <meta name="theme-color" content="#F2F2F7">
+  <meta name="theme-color" content="#F2F4F8">
   <script>
     (function () {
       var cfg = null;
@@ -22,27 +22,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       document.documentElement.dataset.accent = accent;
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
-    })();
-  </script>
-  <script>
-    (function () {
-      try {
-        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
-        if (!navigator.onLine) return;
-        if (localStorage.getItem('forma_sw_reset_v37')) return;
-        localStorage.setItem('forma_sw_reset_v37', '1');
-        navigator.serviceWorker.getRegistrations()
-          .then(function (regs) {
-            return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
-          })
-          .then(function () { return caches.keys(); })
-          .then(function (keys) {
-            return Promise.all(keys.map(function (key) { return caches.delete(key); }));
-          })
-          .then(function () { location.reload(); })
-          .catch(function () {});
-      } catch (_) {}
+      if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F4F8');
     })();
   </script>
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
@@ -57,8 +37,11 @@
     <header class="forma-topbar">
       <div class="forma-topbar-inner">
         <div class="forma-brand">
-          <span class="forma-brand-name">Forma</span>
-          <span class="forma-brand-by">by Luxx</span>
+          <div class="forma-brand-row">
+            <span class="forma-brand-name">Forma</span>
+            <span class="forma-brand-by">by Luxx</span>
+          </div>
+          <span class="forma-brand-sub" id="topbar-plan-sub">Plan Sistema Maestro v9.0</span>
         </div>
         <div class="forma-topbar-actions">
           <button type="button" class="settings-btn" id="btn-open-settings" aria-label="Ajustes">
@@ -143,28 +126,30 @@
               </div>
               <div class="field">
                 <label for="hl-steps">Pasos NEAT</label>
-                <input id="hl-steps" class="input" type="number" min="0" max="60000" step="50" inputmode="numeric" placeholder="Automático de NEAT">
+                <input id="hl-steps" class="input" type="number" min="0" max="60000" step="50" inputmode="numeric" placeholder="Auto NEAT">
               </div>
             </div>
 
-            <div class="form-grid-3">
+            <div class="form-grid-2">
               <div class="field">
                 <label for="hl-weight">Peso (kg)</label>
-                <input id="hl-weight" class="input" type="number" step="0.05" min="40" max="150" inputmode="decimal" placeholder="Ej. 72,3">
+                <input id="hl-weight" class="input" type="number" step="0.05" min="40" max="150" inputmode="decimal" placeholder="Ej. 71,4">
               </div>
               <div class="field">
                 <label for="hl-waist">Cintura (cm)</label>
-                <input id="hl-waist" class="input" type="number" step="0.1" min="50" max="150" inputmode="decimal" placeholder="Ej. 85,5">
-              </div>
-              <div class="field">
-                <label for="hl-fat">% Grasa (opc.)</label>
-                <input id="hl-fat" class="input" type="number" step="0.1" min="5" max="45" inputmode="decimal" placeholder="Ej. 17,0">
+                <input id="hl-waist" class="input" type="number" step="0.1" min="50" max="150" inputmode="decimal" placeholder="Meta 81,2–83,5">
               </div>
             </div>
 
-            <div class="field" style="margin-bottom: 12px;">
-              <label for="hl-note">Nota del día</label>
-              <input id="hl-note" class="input" type="text" placeholder="Ej. Ayunas post-Torso B, buen descanso">
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+              <div class="field">
+                <label for="hl-fat">% Grasa (opc.)</label>
+                <input id="hl-fat" class="input" type="number" step="0.1" min="5" max="45" inputmode="decimal" placeholder="Ej. 14,8">
+              </div>
+              <div class="field">
+                <label for="hl-note">Nota del día</label>
+                <input id="hl-note" class="input" type="text" placeholder="Ej. Buen descanso">
+              </div>
             </div>
 
             <div class="btn-row">
@@ -183,7 +168,7 @@
             <span class="section-meta tabular" id="home-history-count">0 días</span>
           </div>
 
-          <div class="segmented" role="group" aria-label="Filtrar historial">
+          <div class="segmented" id="home-history-filters" role="group" aria-label="Filtrar historial">
             <button type="button" class="seg-btn is-active" data-log-filter="all" aria-pressed="true">Todos</button>
             <button type="button" class="seg-btn" data-log-filter="weight" aria-pressed="false">Con peso</button>
             <button type="button" class="seg-btn" data-log-filter="waist" aria-pressed="false">Auditorías</button>
@@ -209,7 +194,7 @@
         <div class="view-inner">
           <div class="page-header">
             <h1 class="page-title">Meals</h1>
-            <p class="page-subtitle">Plan Sistema Maestro · 2.316 kcal · P 156 · C 288 · G 65</p>
+            <p class="page-subtitle">Plan v9.0 · 2.316 kcal · 156,4 g P · 288 g C · 65 g G · 36 g Fibra</p>
           </div>
 
           <!-- MODULE 1: RAW <-> COOKED CALCULATOR -->
@@ -222,8 +207,8 @@
             <div class="chip-scroller" id="rc-quota-chips" aria-label="Cuotas del plan"></div>
 
             <div class="segmented" role="tablist" aria-label="Modo de factor de cocción">
-              <button type="button" class="seg-btn is-active" data-rc-mode="witness">Papa / Unidad Testigo</button>
-              <button type="button" class="seg-btn" data-rc-mode="saved">Factores Guardados</button>
+              <button type="button" role="tab" aria-selected="true" class="seg-btn is-active" data-rc-mode="witness">Unidad testigo</button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-rc-mode="saved">Por factor</button>
             </div>
 
             <div class="form-grid-2">
@@ -301,9 +286,9 @@
 
           <article class="card">
             <div class="segmented" role="tablist" aria-label="Herramientas de reemplazo">
-              <button type="button" class="seg-btn is-active" data-eq-tab="calc">Reemplazo Parcial</button>
-              <button type="button" class="seg-btn" data-eq-tab="matrix">Matriz oficial</button>
-              <button type="button" class="seg-btn" data-eq-tab="custom">Mis Equivalencias</button>
+              <button type="button" role="tab" aria-selected="true" class="seg-btn is-active" data-eq-tab="calc">Parcial</button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-eq-tab="matrix">Matriz</button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-eq-tab="custom">Propias</button>
             </div>
 
             <!-- Eq Tab 1: Partial Replacement Calculator -->
@@ -400,7 +385,7 @@
               <div class="field">
                 <label>Presets rápidos</label>
                 <select id="ex-preset-select" class="select">
-                  <option value="">Elegir rápido o cargar...</option>
+                  <option value="">Elegir...</option>
                   <option value="Porción pizza muzzarella|280|12|32|11">1 porción de pizza (~280 kcal)</option>
                   <option value="Empanadas (2 u)|520|22|52|24">2 empanadas (~520 kcal)</option>
                   <option value="Helado artesanal (150g)|330|5|38|17">Helado 150 g (~330 kcal)</option>
@@ -414,7 +399,7 @@
             <div class="form-grid-2">
               <div class="field">
                 <label for="ex-name">Descripción del alimento</label>
-                <input id="ex-name" class="input" type="text" placeholder="Ej. Cena afuera / Helado">
+                <input id="ex-name" class="input" type="text" placeholder="Ej. Pizza / Helado">
               </div>
               <div class="field">
                 <label for="ex-kcal">Calorías extra (kcal)</label>
@@ -422,7 +407,7 @@
               </div>
             </div>
 
-            <div class="form-grid-3">
+            <div class="form-grid-3 form-grid-3-fixed">
               <div class="field">
                 <label for="ex-prot">Prot (g)</label>
                 <input id="ex-prot" class="input input-sm" type="number" min="0" max="300" step="0.5" inputmode="decimal" placeholder="0">
@@ -470,7 +455,7 @@
     <!-- Bottom Tab Bar (iOS HIG) -->
     <nav class="bottom-tabbar" aria-label="Navegación principal">
       <div class="tabbar-grid">
-        <button type="button" class="tabbar-item is-active" data-tab="home" aria-label="Home">
+        <button type="button" class="tabbar-item is-active" data-tab="home" aria-label="Home" aria-current="page">
           <svg class="tabbar-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 10.5L12 3l9 7.5"></path>
             <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
@@ -592,7 +577,7 @@
       <div class="settings-group-title">Acerca de</div>
       <div class="inset-list">
         <div class="settings-kv"><span>Aplicación</span><span>Forma by Luxx</span></div>
-        <div class="settings-kv"><span>Versión</span><span id="about-app-version">v37</span></div>
+        <div class="settings-kv"><span>Versión</span><span id="about-app-version">v42</span></div>
         <div class="settings-kv"><span>Plan activo</span><span id="about-plan-version">Sistema Maestro</span></div>
         <div class="settings-kv"><span>Modo sin conexión</span><span id="about-offline-status">Disponible</span></div>
       </div>

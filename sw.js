@@ -1,4 +1,35 @@
-const CACHE_NAME = 'forma-luxx-v41';
+const CACHE_NAME = 'forma-luxx-v42';
+
+const CRITICAL_PRECACHE_URLS = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './manifest.json',
+  './neat/',
+  './neat/index.html',
+  './neat/styles.css',
+  './neat/app.js',
+  './neat/manifest.json',
+  './gym/',
+  './gym/index.html',
+  './gym/manifest.json'
+];
+
+const OPTIONAL_PRECACHE_URLS = [
+  './icons/icon.svg',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './neat/icons/icon.svg',
+  './neat/icons/apple-touch-icon.png',
+  './neat/icons/icon-192.png',
+  './neat/icons/icon-512.png',
+  './gym/icons/icon.svg',
+  './gym/icons/apple-touch-icon.png',
+  './gym/icons/icon-192.png',
+  './gym/icons/icon-512.png'
+];
 
 const PRECACHE_URLS = [
   './',
@@ -31,7 +62,9 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))))
+      .then((cache) => Promise.all(CRITICAL_PRECACHE_URLS.map((url) => cache.add(url))).then(() =>
+        Promise.allSettled(OPTIONAL_PRECACHE_URLS.map((url) => cache.add(url)))
+      ))
       .then(() => self.skipWaiting())
   );
 });

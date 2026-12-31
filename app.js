@@ -26,7 +26,7 @@
   };
 
   const DEFAULT_SYNC_URL = '';
-  const APP_VERSION = 'v37';
+  const APP_VERSION = 'v42';
   const THEME_KEY = 'forma_theme_v1';
   const THEME_ACCENTS = ['blue', 'green', 'indigo', 'graphite'];
 
@@ -34,6 +34,8 @@
   const SUPABASE_URL = 'https://eklxzvtujvisvjtblohf.supabase.co';
   const SUPABASE_PUB = 'sb_publishable_03Yk50XAz5ydyK5aBjwTSA_w5xtzSMP';
   const SUPA_SESSION_KEY = 'forma_supabase_session_v1';
+  const SUPA_REFRESH_LOCK_KEY = 'forma_supa_refresh_lock_v1';
+  let supaRefreshPromise = null;
   let PLAN_VERSION = (function () {
     try { return localStorage.getItem('forma_plan_version_v1') || ''; } catch (_) { return ''; }
   })();
@@ -52,25 +54,79 @@
     try { localStorage.removeItem(SUPA_SESSION_KEY); } catch (_) {}
   }
 
-  async function supaFetch(path, options = {}) {
-    const s = getSupaSession();
-    if (s && s.refresh_token && (!s.access_token || (s.expires_at && Date.now() >= s.expires_at))) {
-      try {
-        const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
-          method: 'POST',
-          headers: { apikey: SUPABASE_PUB, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: s.refresh_token })
-        });
-        const d = await r.json();
-        if (r.ok && d.access_token) {
-          s.access_token = d.access_token;
-          s.refresh_token = d.refresh_token || s.refresh_token;
-          s.expires_at = Date.now() + ((d.expires_in || 3600) * 1000);
-          try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(s)); } catch (_) {}
-        } else {
-          try { localStorage.removeItem(SUPA_SESSION_KEY); } catch (_) {}
+  async function refreshSupaSessionSingleFlight() {
+    if (supaRefreshPromise) return supaRefreshPromise;
+    supaRefreshPromise = (async () => {
+      const doRefresh = async () => {
+        const current = getSupaSession();
+        if (!current || !current.refresh_token) return null;
+        if (current.access_token && current.expires_at && Date.now() < current.expires_at) {
+          return current;
         }
-      } catch (_) {}
+        try {
+          const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { apikey: SUPABASE_PUB, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: current.refresh_token })
+          });
+          const d = await r.json();
+          if (r.ok && d.access_token) {
+            const next = Object.assign({}, current, {
+              access_token: d.access_token,
+              refresh_token: d.refresh_token || current.refresh_token,
+              expires_at: Date.now() + ((d.expires_in || 3600) * 1000)
+            });
+            try { localStorage.setItem(SUPA_SESSION_KEY, JSON.stringify(next)); } catch (_) {}
+            return next;
+          }
+          try { localStorage.removeItem(SUPA_SESSION_KEY); } catch (_) {}
+          return null;
+        } catch (_) {
+          // Ante fallo de red, no devolver un access_token vencido.
+          const latest = getSupaSession();
+          return (latest && latest.access_token && (!latest.expires_at || Date.now() < latest.expires_at)) ? latest : null;
+        }
+      };
+
+      if (navigator.locks && typeof navigator.locks.request === 'function') {
+        return navigator.locks.request(SUPA_REFRESH_LOCK_KEY, doRefresh);
+      }
+      const lockRaw = Number(String(localStorage.getItem(SUPA_REFRESH_LOCK_KEY) || '0').split(':')[0]);
+      if (lockRaw && Date.now() - lockRaw < 8000) {
+        for (let i = 0; i < 6; i++) {
+          await new Promise((r) => setTimeout(r, 250));
+          const fresh = getSupaSession();
+          if (!fresh) return null;
+          if (fresh.access_token && (!fresh.expires_at || Date.now() < fresh.expires_at)) return fresh;
+          if (!localStorage.getItem(SUPA_REFRESH_LOCK_KEY)) break;
+        }
+      }
+      const ownerToken = String(Date.now()) + ':' + Math.random().toString(36).slice(2, 7);
+      try { localStorage.setItem(SUPA_REFRESH_LOCK_KEY, ownerToken); } catch (_) {}
+      try {
+        return await doRefresh();
+      } finally {
+        try {
+          if (localStorage.getItem(SUPA_REFRESH_LOCK_KEY) === ownerToken) {
+            localStorage.removeItem(SUPA_REFRESH_LOCK_KEY);
+          }
+        } catch (_) {}
+      }
+    })();
+    try {
+      return await supaRefreshPromise;
+    } finally {
+      supaRefreshPromise = null;
+    }
+  }
+
+  async function supaFetch(path, options = {}) {
+    let s = getSupaSession();
+    if (s && s.refresh_token && (!s.access_token || (s.expires_at && Date.now() >= s.expires_at))) {
+      s = await refreshSupaSessionSingleFlight();
+      if (!s || !s.access_token) {
+        return { ok: false, status: 401, data: null };
+      }
     }
     const headers = Object.assign({ apikey: SUPABASE_PUB, 'Content-Type': 'application/json' }, options.headers || {});
     if (s && s.access_token) headers.Authorization = 'Bearer ' + s.access_token;
@@ -89,6 +145,7 @@
     if (!view) return;
     updateSyncStatusUI();
     view.classList.add('is-open');
+    document.documentElement.classList.add('is-settings-open');
     document.body.classList.add('is-settings-open');
   }
 
@@ -125,7 +182,7 @@
     startWeightKg: 76.5,
     startWaistCm: 93.0,
     goalWeightKg: 70.7,
-    goalWaistCm: 84.5,
+    goalWaistCm: 83.5,
     anchorDate: '2026-09-21',
     baseKcal: 2316,
     tdeeKcal: 2860,
@@ -214,8 +271,7 @@
     { time: '14:00 hs', title: 'Descanso Neuro-Vegetativo', body: 'Protocolo NSDR · 20 min a oscuras, cuello neutro.', macros: 'Recuperación' },
     { time: '15:30 hs', title: 'Activación Pre-Entreno', body: 'Mate calibrado (45–50 g yerba, máx 300 ml agua). Corte estricto de cafeína 15:50 hs.', macros: 'Estimulación' },
     { time: '17:35 hs', title: 'Merienda Post-Entreno Anabólica', body: '75 g Avena instantánea (reposo 10 min con 30–40 ml agua), 250 g Yogur natural, 20 g Almendras picadas al final, 7 g Creatina. Sin leche en polvo, cacao ni canela.', macros: '544 kcal · 16g P · 55g C · 23g G' },
-    { time: '21:30 hs', title: 'Cena Reparadora', body: 'Pollo (100 g cocido) + 330 g Papa cruda O Carne (200 g cruda) + 245 g Papa cruda, Verdura. 0 g AOVE en cena.', macros: '611 kcal (pollo) / 573 (carne) · 41g P · 58g C' },
-    { time: '22:55 hs', title: 'Blindaje Nocturno Anti-Cortisol', body: '190 g Naranja (o 150 g Kiwi), Shot Bisglicinato de Magnesio (3,5 g en 50–70 ml agua). Cierre: Chocolate 80%.', macros: '90 kcal · 2g P · 22g C' }
+    { time: '21:30 hs', title: 'Cena Reparadora', body: 'Pollo (100 g cocido) + 330 g Papa cruda O Carne (200 g cruda) + 245 g Papa cruda, Verdura. 0 g AOVE en cena.', macros: '611 kcal (pollo) / 573 (carne) · 41g P · 58g C · 14g G' }
   ];
 
   // ==================== STATE ====================
@@ -412,14 +468,14 @@
   }
 
   function notifyOtherModules(eventType = 'forma-logs-updated') {
-    const origin = location.origin === 'null' ? '*' : location.origin;
+    if (!location.origin || location.origin === 'null') return;
     if (loadedFrames.neat) {
       const f = document.getElementById('frame-neat');
-      if (f && f.contentWindow) f.contentWindow.postMessage({ type: eventType }, origin);
+      if (f && f.contentWindow) f.contentWindow.postMessage({ type: eventType }, location.origin);
     }
     if (loadedFrames.gym && eventType === 'forma-cloud-synced') {
       const fg = document.getElementById('frame-gym');
-      if (fg && fg.contentWindow) fg.contentWindow.postMessage({ type: 'forma-cloud-synced' }, origin);
+      if (fg && fg.contentWindow) fg.contentWindow.postMessage({ type: 'forma-cloud-synced' }, location.origin);
     }
   }
 
@@ -430,7 +486,10 @@
     document.body.classList.toggle('is-frame-tab', tab === 'gym' || tab === 'neat');
 
     document.querySelectorAll('.tabbar-item').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.tab === tab);
+      const isActive = btn.dataset.tab === tab;
+      btn.classList.toggle('is-active', isActive);
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
     document.querySelectorAll('.forma-view').forEach((v) => {
       v.classList.toggle('is-active', v.id === `view-${tab}`);
@@ -590,7 +649,7 @@
       emptyPill.className = 'pill pill-neutral tabular';
       document.getElementById('home-goal-track').classList.add('is-empty');
       document.getElementById('home-goal-track').setAttribute('aria-valuenow', '0');
-      document.getElementById('home-goal-pct').textContent = '0% del camino a 70,7 kg';
+      document.getElementById('home-goal-pct').textContent = `0% del camino a ${fmtDec1.format(PROTOCOL.goalWeightKg)} kg`;
     }
 
     // Promedio 7 días de peso
@@ -631,6 +690,11 @@
 
     document.getElementById('home-history-count').textContent =
       filtered.length === 1 ? '1 día' : `${filtered.length} días`;
+
+    const filtersEl = document.getElementById('home-history-filters');
+    if (filtersEl) {
+      filtersEl.style.display = datesDesc.length > 0 ? '' : 'none';
+    }
 
     const listEl = document.getElementById('home-history-list');
     if (!filtered.length) {
@@ -769,10 +833,10 @@
       totalKcalNet: Number.isFinite(prev.totalKcalNet) ? prev.totalKcalNet : 0,
       totalMinutes: Number.isFinite(prev.totalMinutes) ? prev.totalMinutes : 0,
       totalKm: Number.isFinite(prev.totalKm) ? prev.totalKm : 0,
-      weightKg: w !== null ? w : (Number.isFinite(prev.weightKg) ? prev.weightKg : null),
-      waistCm: waist !== null ? waist : (Number.isFinite(prev.waistCm) ? prev.waistCm : null),
-      bodyFatPct: fat !== null ? fat : (Number.isFinite(prev.bodyFatPct) ? prev.bodyFatPct : null),
-      note: note || prev.note || '',
+      weightKg: w,
+      waistCm: waist,
+      bodyFatPct: fat,
+      note: note,
       updatedAt: new Date().toISOString()
     };
 
@@ -790,7 +854,7 @@
     if (navigator.onLine && supaLoggedIn()) {
       showToast(`Guardado local · Sincronizando ${formatShortDate(dateIso)}...`);
     } else if (!supaLoggedIn()) {
-      showToast(`Guardado local (${formatShortDate(dateIso)}). Configurá tu Clave Privada para sync PC ↔ iPhone.`);
+      showToast(`Guardado local (${formatShortDate(dateIso)}). Conectá tu cuenta en Ajustes para sincronizar.`);
     } else {
       showToast(`Guardado offline (${formatShortDate(dateIso)}). Se sincronizará al volver internet.`);
     }
@@ -1004,12 +1068,14 @@
   }
 
   function applyTheme(cfg, broadcast = true) {
+    const settingsView = document.getElementById('settings-view');
+    const savedScroll = settingsView ? settingsView.scrollTop : 0;
     const dark = resolveDark(cfg.mode);
     const root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
     root.dataset.accent = cfg.accent;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F4F8');
 
     document.querySelectorAll('[data-theme-mode]').forEach((btn) => {
       const active = btn.dataset.themeMode === cfg.mode;
@@ -1022,13 +1088,16 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
-    if (broadcast) {
+    if (settingsView && settingsView.classList.contains('is-open')) {
+      settingsView.scrollTop = savedScroll;
+    }
+
+    if (broadcast && location.origin && location.origin !== 'null') {
       ['frame-gym', 'frame-neat'].forEach((id) => {
         const frame = document.getElementById(id);
         if (!frame || !frame.contentWindow) return;
         try {
-          const targetOrigin = location.origin === 'null' ? '*' : location.origin;
-          frame.contentWindow.postMessage({ type: 'forma-theme-changed', mode: cfg.mode, accent: cfg.accent }, targetOrigin);
+          frame.contentWindow.postMessage({ type: 'forma-theme-changed', mode: cfg.mode, accent: cfg.accent }, location.origin);
         } catch (_) {}
       });
     }
@@ -1150,10 +1219,29 @@
           if (Number(c.base_kcal)) PROTOCOL.baseKcal = Number(c.base_kcal);
           if (Number(c.prot_g)) PROTOCOL.baseProtG = Number(c.prot_g);
           if (Number(c.tdee_kcal)) PROTOCOL.tdeeKcal = Number(c.tdee_kcal);
+          PROTOCOL.dailyDeficit = PROTOCOL.baseKcal - PROTOCOL.tdeeKcal;
+          PROTOCOL.weeklyDeficitTarget = PROTOCOL.dailyDeficit * 7;
           if (Number(c.goal_weight_max_kg)) PROTOCOL.goalWeightKg = Number(c.goal_weight_max_kg);
           if (Number(c.goal_waist_max_cm)) PROTOCOL.goalWaistCm = Number(c.goal_waist_max_cm);
         }
       } catch (_) {}
+
+      // 1b) Push de borrados (tombstones) antes del pull para evitar resurrecciones
+      const delDates = Object.keys(deletedLogs || {});
+      let deleteFailed = false;
+      for (const d of delDates) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+        const delRes = await supaFetch('/rest/v1/body_logs?date=eq.' + encodeURIComponent(d), {
+          method: 'DELETE'
+        });
+        if (delRes.ok || delRes.status === 404) {
+          delete deletedLogs[d];
+        } else {
+          deleteFailed = true;
+        }
+      }
+      writeJsonStorage(KEYS.deletedLogs, deletedLogs);
+      if (deleteFailed) throw new Error('delete');
 
       // 2) Push de fechas pendientes (body_logs)
       const pendingDates = Object.keys(syncQueue);
@@ -1177,22 +1265,23 @@
         if (!up.ok) throw new Error('push');
       }
 
-      // 3) Pull remoto (merge por updated_at)
+      // 3) Pull remoto (merge por updated_at, respetando tombstones)
       const pull = await supaFetch('/rest/v1/body_logs?select=date,weight_kg,waist_cm,bodyfat_pct,steps,notes,updated_at&order=date.asc');
       if (pull.ok && Array.isArray(pull.data)) {
         for (const r of pull.data) {
-          const local = logs[r.date];
           const remTs = r.updated_at ? toEpochMs(r.updated_at) : 0;
+          if (deletedLogs[r.date] && toEpochMs(deletedLogs[r.date]) >= remTs) continue;
+          const local = logs[r.date];
           const localTs = local && local.updatedAt ? toEpochMs(local.updatedAt) : 0;
           if (local && localTs >= remTs) continue;
           logs[r.date] = Object.assign({}, local || {
             date: r.date, items: [], totalSteps: 0, totalKcalGross: 0, totalKcalNet: 0, totalMinutes: 0, totalKm: 0
           }, {
-            weightKg: r.weight_kg !== null && r.weight_kg !== undefined ? Number(r.weight_kg) : ((local && local.weightKg) || null),
-            waistCm: r.waist_cm !== null && r.waist_cm !== undefined ? Number(r.waist_cm) : ((local && local.waistCm) || null),
-            bodyFatPct: r.bodyfat_pct !== null && r.bodyfat_pct !== undefined ? Number(r.bodyfat_pct) : ((local && local.bodyFatPct) || null),
+            weightKg: r.weight_kg !== null && r.weight_kg !== undefined ? Number(r.weight_kg) : null,
+            waistCm: r.waist_cm !== null && r.waist_cm !== undefined ? Number(r.waist_cm) : null,
+            bodyFatPct: r.bodyfat_pct !== null && r.bodyfat_pct !== undefined ? Number(r.bodyfat_pct) : null,
             totalSteps: r.steps !== null && r.steps !== undefined ? Number(r.steps) : ((local && local.totalSteps) || 0),
-            note: r.notes || ((local && local.note) || ''),
+            note: r.notes !== null && r.notes !== undefined ? String(r.notes) : '',
             updatedAt: r.updated_at || ((local && local.updatedAt) || new Date().toISOString())
           });
         }
@@ -1558,7 +1647,7 @@
       <div class="menu-meal-row">
         <div class="menu-meal-head">
           <span>${escHtml(m.time)} · ${escHtml(m.title)}</span>
-          <span class="sub-label tabular">${escHtml(m.macros)}</span>
+          <span class="menu-meal-macros tabular">${escHtml(m.macros)}</span>
         </div>
         <div class="menu-meal-body">${escHtml(m.body)}</div>
       </div>
@@ -1634,6 +1723,8 @@
     });
     document.getElementById('btn-save-home-log').addEventListener('click', handleSaveHomeLog);
     document.getElementById('btn-new-home-log').addEventListener('click', () => {
+      document.getElementById('hl-date').value = getTodayIso();
+      document.getElementById('hl-steps').value = '';
       document.getElementById('hl-weight').value = '';
       document.getElementById('hl-waist').value = '';
       document.getElementById('hl-fat').value = '';
@@ -1677,10 +1768,12 @@
       passIn.value = '';
       updateSyncStatusUI();
       settingsView.classList.add('is-open');
+      document.documentElement.classList.add('is-settings-open');
       document.body.classList.add('is-settings-open');
     };
     const closeSettings = () => {
       settingsView.classList.remove('is-open');
+      document.documentElement.classList.remove('is-settings-open');
       document.body.classList.remove('is-settings-open');
     };
     document.getElementById('btn-open-settings').addEventListener('click', openSettings);
@@ -1734,7 +1827,11 @@
     document.querySelectorAll('[data-rc-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         rcMode = btn.dataset.rcMode;
-        document.querySelectorAll('[data-rc-mode]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        document.querySelectorAll('[data-rc-mode]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
         document.getElementById('rc-witness-panel').style.display = rcMode === 'witness' ? 'block' : 'none';
         document.getElementById('rc-saved-panel').style.display = rcMode === 'saved' ? 'block' : 'none';
         calcRawCooked();
@@ -1751,7 +1848,11 @@
     document.querySelectorAll('[data-eq-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const t = btn.dataset.eqTab;
-        document.querySelectorAll('[data-eq-tab]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        document.querySelectorAll('[data-eq-tab]').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
         document.getElementById('eq-panel-calc').style.display = t === 'calc' ? 'block' : 'none';
         document.getElementById('eq-panel-matrix').style.display = t === 'matrix' ? 'block' : 'none';
         document.getElementById('eq-panel-custom').style.display = t === 'custom' ? 'block' : 'none';

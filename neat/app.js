@@ -395,7 +395,7 @@
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.dataset.accent = accent || 'blue';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F2F7');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#F2F4F8');
   }
 
   window.addEventListener('message', (e) => {
@@ -437,9 +437,12 @@
       if (savedDraft.date === todayIso) {
         draft = savedDraft;
       } else if (savedDraft.items.length > 0) {
+        let deletedMap = {};
+        try { deletedMap = JSON.parse(localStorage.getItem('forma_deleted_logs_v1') || '{}'); } catch (_) {}
+        const isDeletedOld = !!deletedMap[savedDraft.date];
         const existingOld = logs[savedDraft.date];
         const oldChanged = !existingOld || JSON.stringify(existingOld.items || []) !== JSON.stringify(savedDraft.items);
-        if (oldChanged) {
+        if (!isDeletedOld && oldChanged) {
           upsertDailyLog(savedDraft.date, { items: savedDraft.items, mergeExistingItems: false });
         }
         draft = {
@@ -583,8 +586,8 @@
 
     btnAll.disabled = totalMin <= 0;
     btnAll.textContent = totalMin > 0
-      ? `+ Agregar todo lo calculado a hoy (+${fmtInt.format(eqSteps)} pasos)`
-      : '+ Agregar todo lo calculado a hoy';
+      ? `+ Agregar todo a hoy (+${fmtInt.format(eqSteps)})`
+      : '+ Agregar todo a hoy';
 
     if (persist) saveSliderState();
   }
@@ -907,7 +910,10 @@
           delMap[d] = new Date().toISOString();
           localStorage.setItem('forma_deleted_logs_v1', JSON.stringify(delMap));
         } catch (_) {}
-        saveLogs();
+        saveLogs(d);
+        if (window.parent && window.parent !== window && location.origin && location.origin !== 'null') {
+          try { window.parent.postMessage({ type: 'forma-logs-updated', date: d }, location.origin); } catch (_) {}
+        }
         if (d === activeDate) {
           draft.items = [];
           saveDraft(true);

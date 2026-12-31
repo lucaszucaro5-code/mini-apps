@@ -8,7 +8,7 @@ Write-Host "=== [1/2] Forma by Luxx: Auditoria de seguridad e higiene Git ===" -
 & $py $secAuditor $PSScriptRoot --require-git
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "=== [2/2] Forma by Luxx: Suite de integridad PWA, sintaxis JS y protocolo v7.1 ===" -ForegroundColor Cyan
+Write-Host "=== [2/2] Forma by Luxx: Suite de integridad PWA, sintaxis JS y protocolo v9.0 ===" -ForegroundColor Cyan
 & $py (Join-Path $PSScriptRoot "tests\test_forma_integrity.py") -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

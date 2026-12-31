@@ -1,66 +1,62 @@
 # Design System — Forma by Luxx
 
 ## Direction & Aesthetic Thesis
-**Apple iOS Native Utility (Human Interface Guidelines)**: Superficie limpia, táctica y silenciosa pensada para uso con una sola mano en iPhone (`390px–430px` y hasta `740px` en escritorio), priorizando lectura instantánea con números tabulares y superficies agrupadas iOS en modo claro y oscuro, sin gradientes decorativos, sin glows ni kickers repetitivos sobre títulos.
+**Opción A — iOS Nativa Ultra Limpia (Apple HIG)**: Superficie silenciosa, táctica y unificada en **Home**, **Gym**, **NEAT**, **Meals** y **Ajustes**. Pensada para uso con una sola mano en iPhone (`390px–430px`, hasta `680px` en escritorio), con números tabulares, íconos vectoriales SVG (`stroke-width: 1.8`, **cero emojis en botones**), objetivos táctiles `>= 44×44 px` y un único sistema de acentos en modo claro y oscuro.
 
 ## Palette Tokens
 
-### Light Mode (Default Day Scene — Cocina / Gimnasio / Calle con luz natural)
-- **System Grouped Background (`--bg`):** `#F2F2F7`
-- **Secondary Surface / Card (`--surface`):** `#FFFFFF`
-- **Tertiary Fill (`--surface-2`):** `#E5E5EA`
-- **Quaternary Control Fill (`--surface-3`):** `#F2F2F7`
-- **Primary Label (`--label`):** `#1C1C1E`
-- **Secondary Label (`--label-2`):** `#636366`
-- **Tertiary Label (`--label-3`):** `#8E8E93`
-- **Hairline Separator (`--separator`):** `rgba(60, 60, 67, 0.14)`
-- **System Tint Primary (`--accent`):** `#007AFF`
-- **Health Positive (`--green`):** `#28A745` / tint `#1E8E3E`
-- **Warning / Attention (`--amber`):** `#D97706`
-- **Critical / Alert (`--red`):** `#D72B21`
+### Light Mode (Cocina / Calle / Día)
+- **Canvas (`--bg`):** `#F2F4F8`
+- **Card Surface (`--surface` / `--surface-bright`):** `#FFFFFF`
+- **Nested Surface (`--surface-3`):** `#F8F9FC`
+- **Control / Track Fill (`--surface-2` / `--surface-dim`):** `#ECEDF4`
+- **Primary Label (`--label` / `--on-surface`):** `#181C23`
+- **Secondary Label (`--label-2` / `--on-surface-variant`):** `#5B5E68`
+- **Tertiary Label (`--label-3`):** `#717786`
+- **Hairline Separator (`--separator` / `--border`):** `rgba(24, 28, 35, 0.12)`
+- **Primary Cobalt Accent (`--accent` / `--primary` / `--btn-primary`):** `#0058BC` (`--accent-soft`: `#E8F0FE`, `--accent-ink`: `#002E69`)
+- **Positive (`--green` / `--positive`):** `#15803D` (`--green-soft`: `#DCFCE7`)
+- **Warning (`--amber` / `--warning` / `--warn`):** `#B45309` (`--amber-soft`: `#FEF3C7`)
+- **Danger (`--red` / `--error` / `--danger`):** `#BA1A1A` (`--red-soft`: `#FDECEA`)
 
-### Dark Mode (`prefers-color-scheme: dark` — Noche / Dormitorio / Entreno oscuro)
-- **System Grouped Background (`--bg`):** `#000000`
-- **Secondary Surface / Card (`--surface`):** `#1C1C1E`
-- **Tertiary Fill (`--surface-2`):** `#2C2C2E`
-- **Quaternary Control Fill (`--surface-3`):** `#3A3A3C`
-- **Primary Label (`--label`):** `#F5F5F7`
-- **Secondary Label (`--label-2`):** `#AEAEB2`
-- **Tertiary Label (`--label-3`):** `#8E8E93`
-- **Hairline Separator (`--separator`):** `rgba(255, 255, 255, 0.14)`
-- **System Tint Primary (`--accent`):** `#0A84FF`
-- **Health Positive (`--green`):** `#30D158`
-- **Warning / Attention (`--amber`):** `#FF9F0A`
-- **Critical / Alert (`--red`):** `#FF453A`
+### Dark Mode (`data-theme="dark"` — Gimnasio / Noche OLED)
+- **Canvas (`--bg`):** `#000000`
+- **Card Surface (`--surface` / `--surface-bright`):** `#16181D`
+- **Nested Surface (`--surface-3`):** `#1C1F26`
+- **Control / Track Fill (`--surface-2` / `--surface-dim`):** `#22252D`
+- **Primary Label (`--label` / `--on-surface`):** `#F5F5F7`
+- **Secondary Label (`--label-2` / `--on-surface-variant`):** `#B8BCC8`
+- **Tertiary Label (`--label-3`):** `#8E93A2`
+- **Hairline Separator (`--separator` / `--border`):** `rgba(255, 255, 255, 0.12)`
+- **Primary Accent (`--accent` / `--primary`):** `#5AC8FA` (`--btn-primary`: `#0062CC`, `--accent-soft`: `#102642`, `--accent-ink`: `#8CD8FF`)
+- **Positive (`--green` / `--positive`):** `#30D158`
+- **Warning (`--amber` / `--warning` / `--warn`):** `#FF9F0A`
+- **Danger (`--red` / `--error` / `--danger`):** `#FF453A`
+
+### Accents (`data-accent="blue|green|indigo|graphite"`)
+Todos los botones primarios usan **`--btn-primary`** (garantizando contraste `>= 4.5:1` con texto blanco en Light y Dark, incluyendo `graphite` y `green`).
 
 ## Typography
-- **Font Family:** `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif`
-- **Monospace / Measurements:** `ui-monospace, 'SF Mono', Menlo, Consolas, monospace`
-- **Numerals:** `font-variant-numeric: tabular-nums` en pesos, gramos, calorías, pasos, fechas y cronómetros.
+- **Font Stack (100% offline):** `-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif`
+- **Monospace / Timers:** `ui-monospace, 'SF Mono', Menlo, Consolas, monospace`
+- **Numerals:** `font-variant-numeric: tabular-nums` en pesos, gramos, kcal, pasos, fechas y cronómetros.
 - **Scale:**
-  - Large Title: `28px`, weight `700`, tracking `-0.025em`
-  - Section Title: `18px`, weight `700`, tracking `-0.015em`
-  - Card Title: `15px`, weight `650`
-  - Body / Control: `15px–16px` (`>=16px` en inputs para evitar auto-zoom en iOS Safari)
+  - Large Title: `28px`, `700`, tracking `-0.025em`
+  - Hero Metric: `32px`, `700`, tracking `-0.02em`
+  - Section Title: `18px–20px`, `700`, tracking `-0.015em`
+  - Card Title: `15px–16px`, `650`
+  - Body / Inputs: `15px–16px` (**`16px` obligatorio en todo `<input>`, `<select>` y `<textarea>`** para evitar auto-zoom en iOS Safari)
   - Footnote / Meta: `12px–13px`
 
 ## Layout & Spacing
 - **Max Shell Width:** `680px` centrado con márgenes laterales `16px`.
-- **Navigation Chrome:**
-  - Top bar compacto (`Forma by Luxx`, píldora discreta de estado Offline/Sync y acceso a configuración/backup).
-  - Bottom Tab Bar fijo con material translúcido (`backdrop-filter: saturate(180%) blur(20px)`), altura `58px + env(safe-area-inset-bottom)`, 4 pestañas equiespaciadas (`Home`, `Gym`, `NEAT`, `Meals`) con íconos SVG de trazo `1.8px` y objetivos táctiles `>= 44×44 pt`.
-- **Corner Radii:** `16px` (tarjetas agrupadas), `12px` (campos y sub-tarjetas), `10px` (botones), `999px` (píldoras de estado).
-- **Depth:** Separadores hairline de `1px` y sutil sombra difusa en superficies elevadas en Light Mode; contraste tonal puro (`#000000` / `#1C1C1E` / `#2C2C2E`) en Dark Mode.
+- **Iframe Views (`Gym`, `NEAT`):** layout flex (`height: 100dvh`, `flex: 1; min-height: 0;`), sin alturas mágicas `calc(...)`.
+- **Gym Sticky Header:** panel de control en vivo (`#session-hud` con descanso integrado `#rest-subpanel`) + selector de días (`.day-tabs`) fijos arriba (`sticky; top: 0;`). **Sin dock flotante inferior.**
+- **Bottom Tab Bar:** translúcida (`backdrop-filter: saturate(180%) blur(20px)`), `4` pestañas (`Home`, `Gym`, `NEAT`, `Meals`), `aria-current="page"`, targets `>= 44×44 px`.
+- **Corner Radii:** `16px` (cards), `12px` (inputs y sub-cards), `10px` (botones), `999px` (pills/chips).
+- **Scrollbars:** `color-scheme: light` / `color-scheme: dark`. En Ajustes (`#settings-view`), scroll único (bloqueo del `body`).
 
-## Temas y acentos
-
-- **Clave:** `forma_theme_v1` → `{"mode":"auto|light|dark","accent":"blue|green|indigo|graphite"}`.
-- **Resolución:** un bootstrap síncrono en el `<head>` de `index.html`, `neat/index.html` y `gym/index.html` lee la clave, resuelve `auto` con `prefers-color-scheme`, escribe `document.documentElement.dataset.theme` / `dataset.accent` y ajusta `<meta name="theme-color">` (anti-FOUC).
-- **CSS:** los tokens oscuros viven en `:root[data-theme="dark"]`; cada acento define `--accent`, `--accent-btn`, `--accent-soft`, `--accent-ink` y —en `neat`/`gym`— `--primary`, `--primary-strong`, `--btn-primary`, `--accent-container`. Sin `@media (prefers-color-scheme)` en CSS.
-- **Sincronización:** al cambiar tema o acento, `app.js` guarda la clave y envía `postMessage({ type: 'forma-theme-changed', mode, accent })` a `frame-gym` y `frame-neat`; los módulos validan `e.origin` y aplican el tema en caliente.
-- **Superficie:** Ajustes es una pantalla completa (`#settings-view`) estilo iOS Inset Grouped con 4 grupos: Cuenta y conectividad, Apariencia, Datos y Acerca de.
-
-## Signature Component Patterns
-- **`UISegmentedControl` Web:** Fondo `--surface-2`, pill activo `--surface` con sombra sutil `0 1px 3px rgba(0,0,0,0.12)`.
-- **Tarjeta Resultado de Balanza (`Meals`):** Cifra protagonista en `32px–36px` tabular (`Pesá X g`), explicación directa debajo (`Descontás Y g · Factor Z`).
-- **Barra de Progreso Hito 1 (`Home`):** Barra limpia de trayectoria desde el peso inicial hasta el objetivo, con marcadores reales y sparkline/curva SVG minimalista.
+## Temas y sincronización
+- Clave: `forma_theme_v1` → `{"mode":"auto|light|dark","accent":"blue|green|indigo|graphite"}`.
+- Bootstrap síncrono en `<head>` de `index.html`, `neat/index.html` y `gym/index.html` (anti-FOUC).
+- Propagación por `postMessage({ type: 'forma-theme-changed', mode, accent }, location.origin)` (nunca `'*'`).
